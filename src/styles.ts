@@ -2276,6 +2276,24 @@ export const S = {
     fontSize: 11,
     color: "var(--c-faint)"
   },
+  // "this week so far": a dot per area, filled in its colour when on track
+  paceDots: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 5,
+    margin: "6px 0 4px"
+  },
+  paceDot: {
+    width: 12,
+    height: 12,
+    borderRadius: "50%",
+    boxSizing: "border-box",
+    border: `1.5px solid ${paper}`
+  },
+  paceDotOpen: {
+    background: "transparent",
+    border: "1.5px solid color-mix(in srgb, var(--c-paper) 45%, transparent)"
+  },
   seasonCardCompact: {
     padding: "10px 14px",
     height: "100%"

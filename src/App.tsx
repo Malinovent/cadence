@@ -56,7 +56,7 @@ import { resolveDrop } from "./lib/gesture";
 import { isRemoteApply } from "./lib/syncUi";
 import type { Block, CadenceData } from "./lib/model";
 import { completion } from "./lib/stats";
-import { season } from "./lib/balancedWeeks";
+import { weekSoFar } from "./lib/weekSoFar";
 import { panelAreas } from "./lib/panel";
 import { readBalanceRules } from "./state/balanceRules";
 import { readPanelHidden, writePanelHidden } from "./state/panelPrefs";
@@ -675,7 +675,7 @@ export default function App() {
                 onBack={onBack}
                 onAhead={onAhead}
                 onThisWeek={past || activeWeek === 1 ? () => changeWeek(0) : null}
-                season={season(data.cats, data.history, new Date(), readBalanceRules())}
+                soFar={weekSoFar(data.cats, data.history, new Date(), readBalanceRules())}
                 footnote={m.week.ticked(done.done, done.total)}
                 onShowPanel={!isPhone && panelHidden ? () => setHidden(false) : null}
               />

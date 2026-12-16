@@ -60,6 +60,15 @@ export const fr: Messages = {
     showPanel: "◂ Afficher domaines et tâches",
     ticked: (done, total) => `${done} ${total <= 1 ? "bloc coché" : "blocs cochés"} sur ${total} cette semaine`,
   },
+  soFar: {
+    label: (_n, total) => `sur ${total} ${total <= 1 ? "domaine" : "domaines"} en bonne voie jusqu'ici`,
+    stillTime: "Encore le temps de rééquilibrer",
+    daysLeft: (n) => (n === 1 ? "Dernier jour de la semaine" : `${n} jours restants cette semaine`),
+    noAreas: "Ajoutez un domaine pour voir où en est votre semaine",
+    dots: "Les domaines cette semaine",
+    onTrack: "en bonne voie",
+    catchUp: "du temps à rattraper",
+  },
   season: {
     label: (n) => (n <= 1 ? "semaine équilibrée cette saison" : "semaines équilibrées cette saison"),
     squares: "Les semaines de la saison",

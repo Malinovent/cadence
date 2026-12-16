@@ -76,6 +76,7 @@
 - `src/lib/tasks.ts` — S1.5 task rules: add / tick / remove, attach to a block, single-task tick, return on tick, end or removal, done this week
 - `src/lib/panel.ts` — S1.4/S1.5: the panel's area rows (area + this week's balance, buffer last), open task count, where a task is, its block's colour dots
 - `src/lib/balancedWeeks.ts` — S1.3: calendar weeks and weather seasons, ticked minutes per week from history, `limitKept` / `weekBalanced` with `BalanceRules`, `season` (marks + count)
+- `src/lib/weekSoFar.ts` — "this week so far": each area judged at the week's pace (floors pro-rated by whole days behind, ceilings as they stand), on-track count and days left
 - `src/lib/now.ts` — "now" on the grid: `nowPoint`, `isNowBlock`, `minutesLeft`, `fmtLeft`, `nowLineTop`, `fmtClock`, `msToNextMinute`
 - `src/lib/dayview.ts` — phone day view maths: `defaultDay`, `swipeDay`, `daysWithBlocks`; row-height-scaled block text thresholds (`tallerThan`, `blockText`); the phone week's room for a block's tick under its icons (`narrowTick`)
 - `src/lib/__fixtures__/legacy.ts` — legacy-app data fixture for tests
@@ -125,7 +126,7 @@
 - `src/components/QuestToast.tsx` — a step done away from the checklist: the toast at the top (check, strike, five squares, Next · Show me)
 - `src/components/QuestFinale.tsx` — five of five: the finale card with rising squares and "Start planning"
 - `src/components/TaskList.tsx` — the one task list in the panel / phone Tasks tab: "＋ Add a task" first (44 px; new tasks land on top), draggable rows (onto a block), tick, block colour dots + where it is, dismiss, done this week
-- `src/components/WeekBar.tsx` — above the grid: ‹ This week / Dec 14 to 20 › with arrows back into past weeks and ahead to next week, "Back to this week", compact balanced weeks card, "Show areas and tasks" when the panel is hidden
+- `src/components/WeekBar.tsx` — above the grid: ‹ This week / Dec 14 to 20 › with arrows back into past weeks and ahead to next week, "Back to this week", the "this week so far" card, "Show areas and tasks" when the panel is hidden
 - `src/components/WeekFooter.tsx` — below the grid: templates, save current week, starter weeks (S1.8, `StarterWeeks` also used by the next-week card)
 - `src/components/NextWeekStart.tsx` — next week while empty: copy this week, start from a starter week, or start blank (Dec 2026, in place of Roll forward)
 - `src/components/DayList.tsx` — the phone's day as a list (Calendar | List), one row per block with time, range, "Now, 38m left" and its tick
@@ -134,7 +135,8 @@
 - `src/components/BlockEditor.tsx` — inline title/description/tags editor (desktop, tablet), tasks to add or take out; touch-only day chips and delete; the title takes the cursor only with a mouse
 - `src/components/BlockSheet.tsx` — phone: a block in a floating sheet (day and time, Delete, Done on top; 44 px controls; rides above the keyboard)
 - `src/components/BlockTasks.tsx` — a block's tasks and the open tasks to add or move into it, shared by the popup and the sheet
-- `src/components/BalancedWeeksCard.tsx` — "N balanced weeks this season" card with a square per week
+- `src/components/BalancedWeeksCard.tsx` — "N balanced weeks this season" card with a square per week (Stats only since 2026-12-16)
+- `src/components/ThisWeekCard.tsx` — above the grid: "3 of 4 areas on track so far" with a dot per area; "Still time to rebalance" and the days left instead of a 0
 - `src/components/StatsView.tsx` — Stats: season card (tap a week), any week with ‹ ›, last 12 weeks, empty state
 - `src/components/WeekRows.tsx` — Stats, one week: per area a bar with its target, ✓ or "1h short" / "1h over"
 - `src/components/TrendLines.tsx` — Stats, Trends: a line per area over 12 weeks / 6 months / a year, its recent average and an arrow

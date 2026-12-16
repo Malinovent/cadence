@@ -1,7 +1,7 @@
-import type { Season } from "../lib/balancedWeeks";
+import type { WeekSoFar } from "../lib/weekSoFar";
 import { S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
-import BalancedWeeksCard from "./BalancedWeeksCard";
+import ThisWeekCard from "./ThisWeekCard";
 
 type Props = {
   /** "This week", "Next week", "Last week"... and its dates, "Dec 14 to 20" */
@@ -12,7 +12,7 @@ type Props = {
   onAhead: (() => void) | null;
   /** shown on any week but this one */
   onThisWeek: (() => void) | null;
-  season: Season;
+  soFar: WeekSoFar;
   footnote: string;
   /** desktop with the panel hidden: a way back to it */
   onShowPanel: (() => void) | null;
@@ -20,9 +20,9 @@ type Props = {
 
 /**
  * Above the grid: the week shown, with its dates and arrows to go back or ahead (JP, 2026-12-16:
- * in place of the Week 1 and Week 2 switch), then the balanced-weeks count.
+ * in place of the Week 1 and Week 2 switch), then how balanced this week is so far.
  */
-export default function WeekBar({ name, range, onBack, onAhead, onThisWeek, season, footnote, onShowPanel }: Props) {
+export default function WeekBar({ name, range, onBack, onAhead, onThisWeek, soFar, footnote, onShowPanel }: Props) {
   const { m } = useI18n();
   const arrow = (label: string, glyph: string, onClick: (() => void) | null) => (
     <button
@@ -58,7 +58,7 @@ export default function WeekBar({ name, range, onBack, onAhead, onThisWeek, seas
         )}
       </div>
       <div style={S.weekBarCard}>
-        <BalancedWeeksCard season={season} footnote={footnote} compact />
+        <ThisWeekCard soFar={soFar} footnote={footnote} />
       </div>
     </div>
   );

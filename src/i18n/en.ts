@@ -60,6 +60,16 @@ export const en = {
     showPanel: "◂ Show areas and tasks",
     ticked: (done: number, total: number) => `${done} of ${total} ${total === 1 ? "block" : "blocks"} ticked this week`,
   },
+  // "this week so far" above the grid (JP, 2026-12-16)
+  soFar: {
+    label: (_n: number, total: number): string => `of ${total} ${total === 1 ? "area" : "areas"} on track so far`,
+    stillTime: "Still time to rebalance",
+    daysLeft: (n: number): string => (n === 1 ? "Last day of the week" : `${n} days left this week`),
+    noAreas: "Add an area to see how your week is going",
+    dots: "Areas this week",
+    onTrack: "on track",
+    catchUp: "room to catch up",
+  },
   season: {
     label: (n: number): string => (n === 1 ? "balanced week this season" : "balanced weeks this season"),
     squares: "This season's weeks",
