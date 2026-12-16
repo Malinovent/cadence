@@ -12,10 +12,10 @@ type Props = {
 const FOCUSABLE = "button:not([disabled]), a[href], input, [tabindex]:not([tabindex='-1'])";
 
 // the example week: [area colour, block heights in px] per day, Mon..Sun
-const WORK = "#4A6489";
-const REST = "#7A5590";
-const PEOPLE = "#4E6E4B";
-const CHORES = "#9A7B2E";
+const WORK = "#6E93C6";
+const REST = "#A286C2";
+const PEOPLE = "#7DA477";
+const CHORES = "#C49C42";
 const WEEK: [string, number][][] = [
   [
     [WORK, 34],

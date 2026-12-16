@@ -11,12 +11,13 @@ export const SNAP_THRESHOLD = 25; // minutes — within this, snap to a neighbor
 // the default areas a new person starts with; names in their language (S1.9), same ids.
 // JP (2026-11-09): they tell the pitch, protect your rest from your work week: floors for rest and
 // people, a ceiling for work, a little movement. Same numbers as the purpose page's picture.
-// Colours muted (wireframes, Dec 2026): rest plum, people sage, work slate, exercise rust-red.
+// Colours (wireframes, Dec 2026), lightened (JP, 2026-12-16: "too dark"): rest lavender, people
+// sage, work soft blue, exercise terracotta. Text in them goes through areaText (lib/areaInk).
 export const DEFAULT_CATEGORIES: readonly Category[] = [
-  { id: "rest", name: "Rest", color: "#7A5590", targetMins: 600, blockMins: 60, limit: { kind: "floor", min: 600 } },
-  { id: "people", name: "People", color: "#4E6E4B", targetMins: 240, blockMins: 90, limit: { kind: "floor", min: 240 } },
-  { id: "work", name: "Work", color: "#4A6489", targetMins: 0, blockMins: 180, limit: { kind: "ceiling", max: 2400 } },
-  { id: "exercise", name: "Exercise", color: "#A65535", targetMins: 150, blockMins: 60, limit: { kind: "floor", min: 150 } },
+  { id: "rest", name: "Rest", color: "#A286C2", targetMins: 600, blockMins: 60, limit: { kind: "floor", min: 600 } },
+  { id: "people", name: "People", color: "#7DA477", targetMins: 240, blockMins: 90, limit: { kind: "floor", min: 240 } },
+  { id: "work", name: "Work", color: "#6E93C6", targetMins: 0, blockMins: 180, limit: { kind: "ceiling", max: 2400 } },
+  { id: "exercise", name: "Exercise", color: "#D9805E", targetMins: 150, blockMins: 60, limit: { kind: "floor", min: 150 } },
 ];
 
 // The same defaults with the colours they had from 2026-11-09 to the Dec 2026 redesign; people who
@@ -44,8 +45,8 @@ export const BUFFER_MINS = 30;
 export const BUFFER_COLOR = "#9a8d7d";
 
 // colours handed out (in order, cycling) to new categories
-// muted (wireframes, Dec 2026): read as calm next to the cream paper, never neon
-export const PALETTE = ["#A65535", "#4A6489", "#3F7A6E", "#9A7B2E", "#7A5590", "#A3486A", "#4E6E4B"] as const;
+// light and calm next to the cream paper, never neon (wireframes, Dec 2026; lightened 2026-12-16)
+export const PALETTE = ["#D9805E", "#6E93C6", "#5EAA9A", "#C49C42", "#A286C2", "#CC7896", "#7DA477"] as const;
 
 // S1.9: French (Canada) names of the default areas, same ids, colours and guardrails
 const DEFAULT_NAMES_FR: Record<string, string> = {

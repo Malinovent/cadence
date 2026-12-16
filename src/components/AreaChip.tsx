@@ -4,6 +4,7 @@ import { AreaIconView } from "./AreaIconView";
 import { withAlpha } from "../lib/gesture";
 import type { PanelArea } from "../lib/panel";
 import { fmtDur } from "../lib/time";
+import { areaText, textOnFill } from "../lib/areaInk";
 import { S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
 
@@ -60,7 +61,7 @@ export default function AreaChip({ area: a, interaction, armed, onArm }: Props) 
         ...S.trayBlock,
         border: `1.5px solid ${a.color}`,
         borderLeft: `5px solid ${a.color}`,
-        color: armed ? "#fff" : a.color,
+        color: armed ? textOnFill(a.color) : areaText(a.color),
         ...(armed ? { background: a.color } : null),
         ...trayVars(a.color),
       }}
@@ -70,7 +71,7 @@ export default function AreaChip({ area: a, interaction, armed, onArm }: Props) 
         <AreaIconView icon={a.icon} size={15} />
         {a.name}
       </span>
-      <span style={{ ...S.trayMins, color: armed ? "#fff" : a.color }}>{fmtDur(a.mins, lang)}</span>
+      <span style={{ ...S.trayMins, color: armed ? textOnFill(a.color) : areaText(a.color) }}>{fmtDur(a.mins, lang)}</span>
     </div>
   );
 }

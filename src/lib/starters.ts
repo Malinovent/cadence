@@ -117,10 +117,10 @@ export const STARTERS: readonly Starter[] = [
 
 /** The colour an added area gets when nobody uses it yet. */
 const STARTER_COLORS: Record<StarterAreaKey, string> = {
-  work: "#4A6489",
-  rest: "#7A5590",
-  people: "#4E6E4B",
-  exercise: "#A65535",
+  work: "#6E93C6",
+  rest: "#A286C2",
+  people: "#7DA477",
+  exercise: "#D9805E",
 };
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -166,7 +166,7 @@ export function applyStarter(data: CadenceData, week: WeekIndex, starterId: stri
   // each area's own calm colour when free, else the first palette colour not in use (never the
   // raspberry: it reads too close to red, and nothing in Cadence is ever red)
   const pickColor = (key: StarterAreaKey) => {
-    const order = [STARTER_COLORS[key], ...PALETTE.filter((p) => p !== "#A3486A")];
+    const order = [STARTER_COLORS[key], ...PALETTE.filter((p) => p !== "#CC7896")];
     const free = order.find((p) => !used.has(p.toLowerCase())) ?? STARTER_COLORS[key];
     used.add(free.toLowerCase());
     return free;

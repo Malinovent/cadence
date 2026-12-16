@@ -73,7 +73,7 @@ describe("applying a starter", () => {
       ["People", { kind: "floor", min: 240 }],
     ]);
     expect(new Set(out.cats.map((c) => c.color)).size).toBe(out.cats.length); // new colours
-    expect(added.map((c) => c.color)).toEqual(["#7A5590", "#4E6E4B"]); // calm, never the raspberry
+    expect(added.map((c) => c.color)).toEqual(["#A286C2", "#7DA477"]); // calm, never the raspberry
   });
 
   it("the default areas already hold every starter area", () => {

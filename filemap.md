@@ -76,6 +76,7 @@
 - `src/lib/tasks.ts` — S1.5 task rules: add / tick / remove, attach to a block, single-task tick, return on tick, end or removal, done this week
 - `src/lib/panel.ts` — S1.4/S1.5: the panel's area rows (area + this week's balance, buffer last), open task count, where a task is, its block's colour dots
 - `src/lib/balancedWeeks.ts` — S1.3: calendar weeks and weather seasons, ticked minutes per week from history, `limitKept` / `weekBalanced` with `BalanceRules`, `season` (marks + count)
+- `src/lib/areaInk.ts` — readable text for light area colours: `areaText` (the colour mixed toward the theme's ink, ≥4.5:1 on the card), `textOnFill` (dark or white on a filled colour), WCAG `contrast`
 - `src/lib/weekSoFar.ts` — "this week so far": each area judged at the week's pace (floors pro-rated by whole days behind, ceilings as they stand), on-track count and days left
 - `src/lib/now.ts` — "now" on the grid: `nowPoint`, `isNowBlock`, `minutesLeft`, `fmtLeft`, `nowLineTop`, `fmtClock`, `msToNextMinute`
 - `src/lib/dayview.ts` — phone day view maths: `defaultDay`, `swipeDay`, `daysWithBlocks`; row-height-scaled block text thresholds (`tallerThan`, `blockText`); the phone week's room for a block's tick under its icons (`narrowTick`)

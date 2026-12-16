@@ -8,6 +8,7 @@ import { AreaIconView } from "./AreaIconView";
 import GoalText, { SIGN } from "./GoalText";
 import { AREA_ICONS } from "../lib/icons";
 import type { CadenceActions } from "../state/useCadence";
+import { areaText } from "../lib/areaInk";
 import { S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
 
@@ -202,7 +203,7 @@ function AreaEditor({
               aria-pressed={c.icon === ic}
               aria-label={ic}
               onClick={() => actions.updateCat(c.id, { icon: ic })}
-              style={{ ...S.iconPick, color: c.color, ...(c.icon === ic ? S.iconPickOn : {}) }}
+              style={{ ...S.iconPick, color: areaText(c.color), ...(c.icon === ic ? S.iconPickOn : {}) }}
             >
               <AreaIconView icon={ic} size={20} />
             </button>

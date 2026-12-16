@@ -10,7 +10,8 @@ import { fmtLeft } from "../lib/now";
 import { fmtDur, fmtTime } from "../lib/time";
 import type { CadenceActions } from "../state/useCadence";
 import { BUFFER_COLOR } from "../lib/constants";
-import { SOFT_TINT, SOLID_TEXT, SOLID_TEXT_SOFT, SOLID_TICK } from "../lib/doneStyle";
+import { solidInk, SOFT_TINT } from "../lib/doneStyle";
+import { areaText } from "../lib/areaInk";
 import { readDoneStyle } from "../state/doneStylePrefs";
 import { ink, nowRing, paper, S } from "../styles";
 import BlockEditor from "./BlockEditor";
@@ -82,15 +83,17 @@ export default function Block({
   const baseColor = colors[0];
   const multi = colors.length > 1;
   // Settings → Done blocks (JP, 2026-11-08): "solid" fills a ticked block with its colour and white
-  // text, as the first version did; "soft" (the default) keeps the light tint and ink text
-  const solidText = p.done && !buffer && readDoneStyle() === "solid" ? SOLID_TEXT : null;
+  // text, as the first version did (dark text on a light colour, 2026-12-16); "soft" (the
+  // default) keeps the light tint and ink text
+  const solid = p.done && !buffer && readDoneStyle() === "solid" ? solidInk(baseColor) : null;
+  const solidText = solid?.text ?? null;
   // several areas: each area's icon in its colour, a dot for one without an icon (JP, 2026-11-08),
   // side by side, in the phone's slim week column too, where they used to stack (JP, 2026-11-08)
   const marks = (size: number, slim = false) => (
     <span style={{ ...S.pipRow, alignItems: "center", ...(slim ? S.narrowMarks : { gap: 3 }) }}>
       {cats.map((c) =>
         c.icon ? (
-          <AreaIconView key={c.id} icon={c.icon} size={size} style={{ color: solidText ?? c.color }} />
+          <AreaIconView key={c.id} icon={c.icon} size={size} style={{ color: solidText ?? areaText(c.color) }} />
         ) : (
           <span
             key={c.id}
@@ -104,7 +107,7 @@ export default function Block({
   // card; done -> the area's light tint, the same outline and a dark check. No dashed outlines any more.
   // (Settings → Done blocks → Solid still fills a done block with the full colour, option B.)
   const done = p.done;
-  const onColor = solidText ?? (done ? ink : baseColor);
+  const onColor = solidText ?? (done ? ink : areaText(baseColor));
   const gradient = multi ? blendGradient(colors) : null;
   const tint = (c: string) => withAlpha(c, SOFT_TINT); // ~18% of the area colour over the grid background
   const isNow = minsLeft !== null;
@@ -277,7 +280,7 @@ export default function Block({
                 style={{
                   ...S.doneToggle,
                   ...S.narrowTick,
-                  background: solidText ? SOLID_TICK : done ? ink : "transparent",
+                  background: solid ? solid.tick : done ? ink : "transparent",
                   color: solidText ?? (done ? paper : ink),
                   ...(!done ? { borderColor: baseColor } : {}),
                   ...(solidText ? { border: "1.5px solid transparent" } : {}),
@@ -310,7 +313,7 @@ export default function Block({
               )}
             </span>
             <div style={S.placedTopRight}>
-              <span style={{ ...S.placedDur, color: solidText ? SOLID_TEXT_SOFT : isNow ? ink : baseColor }}>
+              <span style={{ ...S.placedDur, color: solid ? solid.soft : isNow ? ink : areaText(baseColor) }}>
                 {minsLeft !== null && !nowRoom ? `${m.block.now} · ${fmtLeft(minsLeft, m.lib)}` : fmtDur(p.mins, lang)}
               </span>
               {!buffer && (
@@ -329,7 +332,7 @@ export default function Block({
                   }}
                   style={{
                     ...S.doneToggle,
-                    background: solidText ? SOLID_TICK : done ? ink : "transparent",
+                    background: solid ? solid.tick : done ? ink : "transparent",
                     color: solidText ?? (done ? paper : ink),
                     ...(!done ? { borderColor: baseColor } : {}),
                     ...(solidText ? { border: "1.5px solid transparent" } : {}),

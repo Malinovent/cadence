@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Block, Category, Task } from "../lib/model";
 import type { CadenceActions } from "../state/useCadence";
+import { areaText, textOnFill } from "../lib/areaInk";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
 import BlockTasks from "./BlockTasks";
@@ -83,7 +84,7 @@ export default function BlockEditor({
                 ...S.chip,
                 background: on ? c.color : "transparent",
                 borderColor: c.color,
-                color: on ? "#fff" : c.color,
+                color: on ? textOnFill(c.color) : areaText(c.color),
               }}
             >
               {c.name}

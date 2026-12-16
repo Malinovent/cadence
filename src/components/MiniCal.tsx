@@ -6,6 +6,7 @@ import type { Bounds } from "../lib/placement";
 import { miniBounds } from "../lib/templatePreview";
 import { S } from "../styles";
 import { AreaIconView } from "./AreaIconView";
+import { textOnFill } from "../lib/areaInk";
 
 /**
  * A week (or a day) in miniature: one column per day, blocks as bars in their area's colour with
@@ -110,7 +111,7 @@ export default function MiniCal({
                           key={c.id}
                           icon={c.icon!}
                           size={own.length > 1 ? 10 : 12}
-                          style={{ color: "#fff" }}
+                          style={{ color: textOnFill(color) }}
                         />
                       ))}
                     </span>

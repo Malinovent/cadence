@@ -20,7 +20,8 @@ import { helpLinks, legalLinks } from "../lib/legal";
 import { playSound, setSoundVolume, soundVolume } from "../state/sound";
 import { applyTheme, readTheme, writeTheme } from "../state/themePrefs";
 import { readDoneStyle, writeDoneStyle } from "../state/doneStylePrefs";
-import { DONE_STYLES, SOFT_TINT, SOLID_TEXT, SOLID_TEXT_SOFT, SOLID_TICK, type DoneStyle } from "../lib/doneStyle";
+import { DONE_STYLES, SOFT_TINT, solidInk, type DoneStyle } from "../lib/doneStyle";
+import { areaText } from "../lib/areaInk";
 import { withAlpha } from "../lib/gesture";
 import type { Category } from "../lib/model";
 import { fmtDur } from "../lib/time";
@@ -448,7 +449,7 @@ function DoneStyleRow({ cats }: { cats: Category[] }) {
       {sample.length > 0 && (
         <div style={{ ...S.setPanel, display: "flex", gap: 8, flexWrap: "wrap" }} aria-hidden="true">
           {sample.map((c, i) => {
-            const solid = style === "solid";
+            const solid = style === "solid" ? solidInk(c.color) : null;
             return (
               <div
                 key={c.id}
@@ -458,14 +459,14 @@ function DoneStyleRow({ cats }: { cats: Category[] }) {
                   background: solid
                     ? c.color
                     : `linear-gradient(${withAlpha(c.color, SOFT_TINT)}, ${withAlpha(c.color, SOFT_TINT)}), var(--c-card)`,
-                  color: solid ? SOLID_TEXT : "var(--c-ink)",
+                  color: solid ? solid.text : "var(--c-ink)",
                 }}
               >
                 <span style={{ ...S.placedName, display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
                   {c.icon && <AreaIconView icon={c.icon} size={12} />}
                   <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
                 </span>
-                <span style={{ ...S.placedDur, color: solid ? SOLID_TEXT_SOFT : c.color, marginLeft: "auto" }}>
+                <span style={{ ...S.placedDur, color: solid ? solid.soft : areaText(c.color), marginLeft: "auto" }}>
                   {fmtDur([60, 90, 120][i], lang)}
                 </span>
                 <span
@@ -474,8 +475,8 @@ function DoneStyleRow({ cats }: { cats: Category[] }) {
                     display: "grid",
                     placeItems: "center",
                     cursor: "default",
-                    background: solid ? SOLID_TICK : "var(--c-ink)",
-                    color: solid ? SOLID_TEXT : "var(--c-paper)",
+                    background: solid ? solid.tick : "var(--c-ink)",
+                    color: solid ? solid.text : "var(--c-paper)",
                     ...(solid ? { borderColor: "transparent" } : {}),
                   }}
                 >
