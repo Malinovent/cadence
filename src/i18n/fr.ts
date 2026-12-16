@@ -124,6 +124,11 @@ export const fr: Messages = {
     close: "Fermer",
     noRoom: "pas de place",
   },
+  // clavier et lecteurs d'écran (a11y, 2026-11-20)
+  a11y: {
+    areaChip: (name, hours) => `${name}, ${hours}`,
+    addOn: (day) => `Ajouter un bloc le ${day}`,
+  },
   welcome: {
     region: "Bon retour",
     title: "Bon retour.",

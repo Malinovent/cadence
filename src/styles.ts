@@ -67,6 +67,9 @@ html, body { touch-action: manipulation; }
 @media (pointer: coarse) {
   .cadence-hit44::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 }
+/* keyboard focus (a11y, 2026-11-20): visible only when focus came from the keyboard, so nothing
+   changes for mouse and touch */
+:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 1px; }
 `;
 // the app's look comes from CSS variables (Settings → Look, JP 2026-11-08): src/lib/theme.ts holds
 // the palettes; paper is the default and unchanged
@@ -552,7 +555,7 @@ export const S = {
     padding: "11px",
     border: "none",
     background: "var(--c-done)",
-    color: "#fff",
+    color: "var(--c-onDone)",
     borderRadius: 4,
     cursor: "pointer",
     fontFamily: "'Fraunces Variable', 'Fraunces', serif",
@@ -2398,7 +2401,7 @@ export const S = {
     borderRadius: "50%",
     border: `1.5px solid ${ink}`,
     background: "transparent",
-    color: "#fff",
+    color: "var(--c-onDone)",
     padding: 0,
     cursor: "pointer",
     display: "flex",
@@ -3200,7 +3203,7 @@ export const S = {
     height: 20,
     borderRadius: "50%",
     background: doneGreen,
-    color: "#fff",
+    color: "var(--c-onDone)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -3355,5 +3358,18 @@ export const S = {
     minHeight: 44,
     padding: "6px 10px",
     fontSize: 14
+  },
+  // keyboard add (a11y, 2026-11-20): the day head cell as a button that looks exactly like the
+  // old div — spread BEFORE S.dayHead so its border/padding/text styles win over this reset
+  dayHeadBtn: {
+    display: "block",
+    width: "100%",
+    margin: 0,
+    border: "none",
+    background: "transparent",
+    color: "inherit",
+    font: "inherit",
+    appearance: "none",
+    cursor: "default"
   }
 } satisfies Record<string, React.CSSProperties>;

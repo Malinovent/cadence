@@ -3,9 +3,9 @@
 //
 // JP (2026-11-04): it opens only when no area is armed (an armed area's tap still places it,
 // as before), and it offers areas and the buffer, not tasks (tasks go into blocks only).
-import { BUFFER_ID } from "./constants";
+import { BUFFER_ID, DAY_END, DAY_START, STEP } from "./constants";
 import type { Block, Category } from "./model";
-import { resolvePlacement, type Bounds } from "./placement";
+import { freeGaps, resolvePlacement, type Bounds } from "./placement";
 import { placeMins } from "./actions";
 import { LIB_EN, type LibWords } from "./words";
 
@@ -32,6 +32,24 @@ export const pickPlacement = (
 /** The window opens only where a block could go (a full day stays quiet). */
 export const canAddAt = (blocks: readonly Block[], day: number, start: number, bounds?: Bounds): boolean =>
   resolvePlacement(blocks, day, start, 30, null, bounds) !== null;
+
+/**
+ * Keyboard add (a11y, 2026-11-20): Enter on a day header opens the window at the day's first
+ * free slot — the start of the first gap that can hold a half-hour block, which is the day's
+ * own start when it's empty. Null when the day is full: the header does nothing.
+ */
+export const firstFreeStart = (
+  blocks: readonly Block[],
+  day: number,
+  bounds: Bounds = [DAY_START, DAY_END],
+): number | null => {
+  const others = blocks
+    .filter((p) => p.day === day)
+    .map((p) => ({ s: p.start, e: p.start + p.mins }))
+    .sort((a, b) => a.s - b.s);
+  const gap = freeGaps(others, bounds[0], bounds[1]).find((g) => g.e - g.s >= STEP);
+  return gap ? gap.s : null;
+};
 
 /** The menu's rows: the areas in their order, then the buffer. */
 export const slotOptions = (

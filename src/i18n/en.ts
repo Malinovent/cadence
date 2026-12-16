@@ -125,6 +125,11 @@ export const en = {
     close: "Close",
     noRoom: "no room",
   },
+  // keyboard & screen readers (a11y, 2026-11-20): names for controls the eye reads at a glance
+  a11y: {
+    areaChip: (name: string, hours: string) => `${name}, ${hours}`,
+    addOn: (day: string) => `Add a block on ${day}`,
+  },
   welcome: {
     region: "Welcome back",
     title: "Welcome back.",

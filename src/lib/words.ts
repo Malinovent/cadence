@@ -61,6 +61,8 @@ export type LibWords = {
     };
   };
   now: { left: (dur: string) => string };
+  /** keyboard & screen readers: the spoken name of a placed block (blockAria.ts) */
+  blockAria: { done: string; and: string };
   /** visual B: an area's week counted in its blocks */
   // blocks to the nearest half: 3, 1.5, 0.5
   // what's left of an area's goal, given as a duration ("3h", "1.5h"); JP: time, not blocks
@@ -140,6 +142,7 @@ export const LIB_EN: LibWords = {
   now: {
     left: (d) => `${d} left`,
   },
+  blockAria: { done: "done", and: "and" },
   panel: { untitled: "Untitled", buffer: "Buffer", nextWeek: "next week", backFrom: (d) => `back from ${d}` },
   welcome: {
     replaces: (n) => `It replaces the ${n === 1 ? "block" : `${n} blocks`} in Week 1.`,

@@ -1,4 +1,5 @@
 import { blendGradient } from "../lib/blend";
+import { blockAriaLabel } from "../lib/blockAria";
 import type React from "react";
 import type { InteractionEngine } from "../interaction/engine";
 import { AreaIconView } from "./AreaIconView";
@@ -211,6 +212,26 @@ export default function Block({
         data-block-id={p.id}
         className={inline ? "cadence-block" : "cadence-src cadence-block"}
         data-press={pressed ? "" : undefined}
+        // keyboard (a11y, 2026-11-20): the block is a button — Tab reaches it, Enter/Space opens
+        // it (the same path as a click), Delete/Backspace removes it (the same action as a
+        // right-click). While the inline editor is open it's a plain container, so the editor's
+        // inputs keep their keys and the role holds no form fields.
+        tabIndex={inline ? undefined : 0}
+        role={inline ? undefined : "button"}
+        aria-label={inline ? undefined : blockAriaLabel(p, allCats, m.lib)}
+        onKeyDown={(e) => {
+          // only keys on the block itself: the tick, task boxes and editor handle their own
+          if (inline || e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            onTap(p);
+          } else if (e.key === "Delete" || e.key === "Backspace") {
+            e.preventDefault();
+            e.stopPropagation();
+            actions.removeBlock(p.id);
+          }
+        }}
         onPointerDown={(e) => {
           // the open editor's own controls must never pick the block up
           if (!isEditing) engine.pressBlock(e, e.currentTarget, p);

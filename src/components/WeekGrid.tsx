@@ -9,7 +9,7 @@ import { daysWithBlocks, swipeDay } from "../lib/dayview";
 import { blockBox, dropPreview, resolveDrop, slotStartAt } from "../lib/gesture";
 import type { Block as BlockT, Category, Task } from "../lib/model";
 import { blockTasks, singleTaskOf } from "../lib/tasks";
-import { canAddAt, type SlotTap } from "../lib/slotMenu";
+import { canAddAt, firstFreeStart, type SlotTap } from "../lib/slotMenu";
 import { fmtClock, isNowBlock, minutesLeft, nowLineTop, nowPoint } from "../lib/now";
 import { fmtTime } from "../lib/time";
 import type { CadenceActions } from "../state/useCadence";
@@ -182,18 +182,33 @@ export default function WeekGrid({
       ) : (
         <div style={{ ...S.headRow, gridTemplateColumns: cols, ...(narrow ? { minWidth: 0 } : {}) }}>
           <div style={S.corner} />
-          {days.map((d) => (
-            <div
-              key={d}
-              style={{
-                ...S.dayHead,
-                ...(narrow ? S.narrowHead : {}),
-                ...(narrow && d === today ? { textDecoration: "underline", textUnderlineOffset: 3 } : {}),
-              }}
-            >
-              {m.lib.days[d]}
-            </div>
-          ))}
+          {days.map((d) => {
+            // keyboard add (a11y, 2026-11-20): the head cell is a button, visually unchanged.
+            // Keyboard activation (click detail 0: Enter/Space, and screen readers) opens the add
+            // window at the day's first free slot; a mouse click keeps doing nothing, as before.
+            const start = onEmptyTap ? firstFreeStart(blocks, d, bounds) : null;
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-label={m.a11y.addOn(m.lib.days[d])}
+                aria-disabled={start === null || undefined}
+                onClick={(e) => {
+                  if (e.detail !== 0 || start === null || !onEmptyTap) return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  onEmptyTap({ day: d, start, x: r.left + r.width / 2, y: r.bottom });
+                }}
+                style={{
+                  ...S.dayHeadBtn,
+                  ...S.dayHead,
+                  ...(narrow ? S.narrowHead : {}),
+                  ...(narrow && d === today ? { textDecoration: "underline", textUnderlineOffset: 3 } : {}),
+                }}
+              >
+                {m.lib.days[d]}
+              </button>
+            );
+          })}
         </div>
       )}
       <div

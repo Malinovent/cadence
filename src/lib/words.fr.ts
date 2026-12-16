@@ -68,6 +68,7 @@ export const LIB_FR: LibWords = {
   now: {
     left: (d) => `encore ${d}`,
   },
+  blockAria: { done: "fait", and: "et" },
   panel: { untitled: "Sans nom", buffer: "Tampon", nextWeek: "semaine prochaine", backFrom: (d) => `revenue de ${d}` },
   welcome: {
     replaces: (n) => `Cela remplace ${n === 1 ? "le bloc" : `les ${n} blocs`} de la semaine 1.`,

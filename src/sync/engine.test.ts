@@ -490,6 +490,29 @@ describe("sync engine: first sign-in conflict", () => {
     expect(store.getSnapshot().meta).toEqual({ updatedAt: 300, syncedAt: 300, userId: U1.userId });
     expect(backend.pushes).toHaveLength(0);
   });
+
+  it("a failed first pull never lets a later edit push over the account copy; it looks again and asks", async () => {
+    // a device used locally for weeks signs into an account whose copy is older and different
+    backend.rows.set(U1.userId, { data: clone(withBlock(defaultData(), "srv", 4)), updatedAt: 400 });
+    let failPulls = 1; // the first pull fails transiently (timeout, 500); later ones work
+    const realPull = backend.pull.bind(backend);
+    backend.pull = async (userId: string) => {
+      if (failPulls > 0) {
+        failPulls--;
+        throw new SyncError("failed", "server error");
+      }
+      return realPull(userId);
+    };
+    setup({ local: withBlock(defaultData(), "loc", 0), meta: { updatedAt: 900, syncedAt: null, userId: null } });
+    await flush(); // Pro answers yes, then the first pull fails
+    expect(engine.getState().status).toBe("error");
+    edit((d) => withBlock(d, "loc2", 2)); // a user edit arms the push timer
+    await vi.advanceTimersByTimeAsync(5000);
+    await flush();
+    expect(backend.pushes).toHaveLength(0); // the account copy survives
+    expect(backend.rows.get(U1.userId)!.data).toMatchObject({ weeks: [[{ id: "srv" }], []] });
+    expect(engine.getState().conflict).not.toBeNull(); // the first-sign-in question is asked instead
+  });
 });
 
 describe("sync engine: auth", () => {

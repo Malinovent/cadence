@@ -256,6 +256,14 @@ export function createSyncEngine(opts: EngineOptions): SyncEngine {
     const userId = session!.userId;
     const { data, meta } = store.getSnapshot();
     if (!isDirty(meta) && uncommittedUser !== userId) return; // nothing to send
+    // Never push to an account this document hasn't been reconciled with. meta.userId is set by a
+    // pull decision, uncommittedUser by "first upload" or "keep this device's copy"; with neither
+    // (a failed first pull, then an edit arming the timer), pushing would overwrite the account's
+    // copy without the first-sign-in question — so look again instead.
+    if (meta.userId !== userId && uncommittedUser !== userId) {
+      pendingPull = true;
+      return;
+    }
     if (!isOnline()) {
       net = "offline";
       return;

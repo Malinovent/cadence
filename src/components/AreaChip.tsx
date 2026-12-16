@@ -25,7 +25,7 @@ type Props = {
 /** The drag handle for an area (or the buffer): drag it into the grid, or tap it then tap a slot. */
 export default function AreaChip({ area: a, interaction, armed, onArm }: Props) {
   const { engine, state } = interaction;
-  const { lang } = useI18n();
+  const { m, lang } = useI18n();
   const press = state.press;
   const pressed = press?.source.kind === "tray" && press.source.catId === a.id;
   return (
@@ -35,6 +35,21 @@ export default function AreaChip({ area: a, interaction, armed, onArm }: Props) 
       data-press={pressed ? "" : undefined}
       data-holding={pressed && press.hold ? "" : undefined}
       data-armed={armed ? "" : undefined}
+      // keyboard (a11y, 2026-11-20): the chip is a toggle button — Enter/Space arms tap-to-place
+      // exactly like a tap, and again disarms; it stays a div so the drag engine's pointerdown
+      // and hold feedback keep working untouched
+      tabIndex={0}
+      role="button"
+      aria-pressed={armed}
+      aria-label={m.a11y.areaChip(a.name, fmtDur(a.mins, lang))}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          onArm(armed ? null : a.id);
+        }
+      }}
       onPointerDown={(e) => engine.pressSource(e, e.currentTarget, { kind: "tray", catId: a.id }, { hold: true })}
       // a tap (no drag) arms tap-to-place; tapping the armed item again disarms
       onClick={() => onArm(armed ? null : a.id)}

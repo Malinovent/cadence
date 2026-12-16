@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { placeBlock } from "./actions";
 import { BUFFER_ID, BUFFER_MINS, DEFAULT_CATEGORIES } from "./constants";
 import { defaultData, type Block } from "./model";
-import { canAddAt, menuPosition, pickPlacement, slotOptions } from "./slotMenu";
+import { canAddAt, firstFreeStart, menuPosition, pickPlacement, slotOptions } from "./slotMenu";
 
 const cats = DEFAULT_CATEGORIES;
 const blk = (id: string, day: number, start: number, mins: number): Block => ({
@@ -44,6 +44,25 @@ describe("slot menu", () => {
 
   it("offers the areas in order, then the buffer", () => {
     expect(slotOptions(cats).map((o) => o.id)).toEqual([...cats.map((c) => c.id), BUFFER_ID]);
+  });
+
+  // keyboard add (a11y, 2026-11-20): Enter on a day header opens the window at the day's first free slot
+  it("finds the first free slot of a day, the day's start when it is empty", () => {
+    expect(firstFreeStart([], 0)).toBe(420); // 7:00, the default day start
+    expect(firstFreeStart([blk("a", 0, 420, 120)], 0)).toBe(540); // after 7:00–9:00
+    expect(firstFreeStart([blk("a", 0, 420, 120)], 1)).toBe(420); // another day is untouched
+    expect(firstFreeStart([blk("a", 0, 480, 60)], 0)).toBe(420); // room before the first block
+  });
+
+  it("skips gaps too small for one step and respects the grid bounds", () => {
+    // 7:00–9:15 then 9:30–10:00: the 15-minute gap can't hold a half-hour block
+    expect(firstFreeStart([blk("a", 0, 420, 135), blk("b", 0, 570, 30)], 0)).toBe(600);
+    expect(firstFreeStart([], 0, [480, 960])).toBe(480);
+    expect(firstFreeStart([blk("a", 0, 480, 480)], 0, [480, 960])).toBeNull(); // full within bounds
+  });
+
+  it("returns null when the day is full", () => {
+    expect(firstFreeStart([blk("f", 0, 420, 960)], 0)).toBeNull();
   });
 
   it("opens beside the tap, flipping left and staying inside the viewport", () => {

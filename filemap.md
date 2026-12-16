@@ -8,11 +8,13 @@
 - `docs/wireframes/` — JP's target screens (landing, phone, desktop) as PNGs, with an index README
 - `docs/SPEC.md` — spec: architecture, data model, behaviour, designs
 - `docs/PLAN.md` — task list and status
+- `docs/REVIEW-2026-11-20.md` — full review (site, app, sign-in, sync, a11y): itemized findings with severity and file:line
 - `docs/SUPABASE_SETUP.md` — click-through guide for the user: Supabase project, schema, auth emails, GitHub variables
 - `docs/SIGNIN_SETUP.md` — guide for the user: Pro in the database, Google and Apple sign-in, the GitHub variables that switch them on
 - `docs/PADDLE_SETUP.md` — guide for the user: Paddle sandbox and live, product and price, tokens, webhook, secrets, test purchase
 - `docs/DOMAIN_MOVE.md` — the app at rebalanceweek.com/app/: how the two repos build it, the going-live order, the old address's move card
 - `supabase/schema.sql` — sync backend: `entitlements` (+ `pro`), `has_pro()`, `cadence_state` table with RLS policies that need Pro, `push_state` LWW function, `delete_my_account` (idempotent; pasted into the Supabase SQL editor)
+- `src/sync/schema.test.ts` — reads `supabase/schema.sql` as text and pins the table privileges the browser needs (a missing grant fails with 42501 before RLS runs, which the app can only show as "sync error")
 - `.env.example` — env keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`); copy to `.env.local` (gitignored) for dev
 - `legacy/cadence.html` — original single-file app; read-only reference
 - `handoff/cadence-export.html` — migration file: byte copy of `legacy/cadence.html` plus one marked block (`<!-- cadence-export:start/end -->`) adding an "↓ Export my data" button that downloads the five `cadence:*` keys as the export envelope; tested by `src/lib/legacyExport.test.ts`
@@ -48,7 +50,8 @@
 - `src/lib/gesture.ts` — pure gesture maths for the interaction engine: thresholds, y→slot start (row height as a parameter), `hitTest` on measured rects, autoscroll speed, touch grip sizing, `resolveDrop` / `dropPreview`, `withAlpha`
 - `src/lib/guardrail.ts` — S1.2 guardrails: `Limit` type, `parseLimit`, `floorFromTarget`, `legacyTarget`, `changeKind`, `balance`, wording (`fmtH`, `limitLabel`, `balanceLabel`, `balanceNote`), `barGeometry`
 - `src/lib/buffer.test.ts` — tests for buffer blocks across actions, drops, stats and normalizeData
-- `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens
+- `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens; `firstFreeStart` (keyboard add from a day header)
+- `src/lib/blockAria.ts` — a placed block's accessible name for keyboard and screen readers ("Rest, Mon · 9am–10am, done")
 - `src/lib/words.ts` — S1.9 the English wording of src/lib (`LibWords`, `LIB_EN`), passed to the lib's text functions
 - `src/lib/words.fr.ts` — S1.9 the same in Canadian French (`LIB_FR`)
 - `src/lib/describe.ts` — S1.10 neutral sentences about last week's ticked time per area

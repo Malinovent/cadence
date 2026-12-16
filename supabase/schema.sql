@@ -30,6 +30,13 @@ create policy "entitlements: read own"
   to authenticated
   using (email = lower((select auth.jwt() ->> 'email')));
 
+-- Table privileges: a signed-in person may read entitlements (the policy above still limits
+-- that to their own row); anonymous visitors get nothing. Without this grant the browser's own
+-- read fails with 42501 before any policy runs, which the app can only report as "sync error".
+-- has_pro() is security definer, so the server side keeps working and the break is client-only.
+revoke all on table public.entitlements from anon, authenticated;
+grant select on table public.entitlements to authenticated;
+
 -- Does the signed-in email have Pro? security definer: reads only the caller's own row.
 create or replace function public.has_pro()
 returns boolean

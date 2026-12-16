@@ -27,6 +27,7 @@ export type Palette = {
   danger: string; // delete marks
   warn: string; // past an "at most" limit: a saturated warning red (JP, 2026-11-08)
   done: string; // "done" green
+  onDone: string; // text drawn on the done green (buttons, checkmarks)
   dots: string; // the page's dot pattern
   scroll: string; // scrollbars
 };
@@ -40,11 +41,12 @@ export const PALETTES: Record<Theme, Palette> = {
     card: "#fbf6ec",
     field: "#ffffff",
     soft: "#5c5247",
-    muted: "#7a6e5e",
-    faint: "#9a8d7d",
-    danger: "#bb5544",
+    muted: "#605645",
+    faint: "#6e6250",
+    danger: "#a64434",
     warn: "#dc2626",
-    done: "#1FA98A",
+    done: "#0c6f5b",
+    onDone: "#ffffff",
     dots: "#e6dcc9",
     scroll: "#cabfb2",
   },
@@ -57,10 +59,11 @@ export const PALETTES: Record<Theme, Palette> = {
     field: "#2d2824",
     soft: "#cbbfae",
     muted: "#a99d8c",
-    faint: "#857a6c",
+    faint: "#9c9181",
     danger: "#e08a78",
     warn: "#f05252",
     done: "#3fcca8",
+    onDone: "#1c1916",
     dots: "#28231f",
     scroll: "#4a433b",
   },
@@ -77,6 +80,7 @@ export const PALETTES: Record<Theme, Palette> = {
     danger: "#9b2c1f",
     warn: "#c81e1e",
     done: "#00745a",
+    onDone: "#ffffff",
     dots: "#ffffff",
     scroll: "#6b6b6b",
   },
