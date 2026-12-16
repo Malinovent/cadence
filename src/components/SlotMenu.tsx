@@ -98,7 +98,7 @@ export default function SlotMenu({ tap, blocks, cats, phone, bounds, onPick, onC
               style={
                 {
                   ...S.slotOption,
-                  border: `1.5px ${buffer ? "dashed" : "solid"} ${color}`,
+                  border: `${buffer ? 1 : 1.5}px solid ${color}`,
                   opacity: fit ? 1 : 0.4,
                   cursor: fit ? "pointer" : "default",
                   "--cadence-hover": withAlpha(color, "1a"),

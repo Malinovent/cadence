@@ -76,10 +76,9 @@ export default function Block({
 }: Props) {
   const { m, lang } = useI18n();
   const cats = p.catIds.map((id) => allCats.find((c) => c.id === id)).filter((c): c is Category => !!c);
-  const buffer = p.buffer === true; // S1.2: unassigned time, grey dashed, no tick
+  const buffer = p.buffer === true; // S1.2: unassigned time, a quiet grey box, no tick
   const colors = buffer ? [BUFFER_COLOR] : cats.length ? cats.map((c) => c.color) : ["#999"];
   const { top, height } = blockBox(p.start, p.mins, rowH, dayStart);
-  const named = !!p.label;
   const baseColor = colors[0];
   const multi = colors.length > 1;
   // Settings → Done blocks (JP, 2026-11-08): "solid" fills a ticked block with its colour and white
@@ -101,8 +100,9 @@ export default function Block({
       )}
     </span>
   );
-  // three states: empty -> dashed hollow | named -> solid hollow | done -> the area's tint, solid ring
-  // (sprint 1: done blocks are tinted, no longer filled, so ink text stays readable on every colour)
+  // two looks (wireframes, Dec 2026, option A): not done -> a solid outline in the area's colour on the
+  // card; done -> the area's light tint, the same outline and a dark check. No dashed outlines any more.
+  // (Settings → Done blocks → Solid still fills a done block with the full colour, option B.)
   const done = p.done;
   const onColor = solidText ?? (done ? ink : baseColor);
   const gradient = multi ? blendGradient(colors) : null;
@@ -116,12 +116,14 @@ export default function Block({
   if (!multi) {
     blockStyle = {
       // tint over the grid colour, so slot lines never show through
-      background: solidText
-        ? baseColor
-        : done
-          ? `linear-gradient(${tint(baseColor)}, ${tint(baseColor)}), var(--c-card)`
-          : "var(--c-card)",
-      border: (done || named) && !buffer ? `1.5px solid ${baseColor}` : `1.5px dashed ${baseColor}`,
+      background: buffer
+        ? "var(--c-paper2)"
+        : solidText
+          ? baseColor
+          : done
+            ? `linear-gradient(${tint(baseColor)}, ${tint(baseColor)}), var(--c-card)`
+            : "var(--c-card)",
+      border: buffer ? "1px solid var(--c-line)" : `1.5px solid ${baseColor}`,
     };
   } else {
     // multi-type: gradient ring drawn by an overlay; done adds the blended tint inside
@@ -133,12 +135,8 @@ export default function Block({
           : "var(--c-card)",
       border: "none",
     };
-    // gaps punched along the ring to mimic a dashed border
-    const dashMask = named || done ? null : "repeating-linear-gradient(135deg, #000 0 5px, transparent 5px 10px)";
     ringOverlay = (
-      // keyed on the variant so switching dashed <-> solid remounts with a clean mask
       <div
-        key={named || done ? "solid" : "dashed"}
         style={{
           position: "absolute",
           inset: 0,
@@ -150,12 +148,6 @@ export default function Block({
           mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
           maskComposite: "exclude",
           pointerEvents: "none",
-          ...(dashMask
-            ? {
-                WebkitMaskImage: `linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0), ${dashMask}`,
-                maskImage: `linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0), ${dashMask}`,
-              }
-            : {}),
         }}
       />
     );
@@ -287,6 +279,7 @@ export default function Block({
                   ...S.narrowTick,
                   background: solidText ? SOLID_TICK : done ? ink : "transparent",
                   color: solidText ?? (done ? paper : ink),
+                  ...(!done ? { borderColor: baseColor } : {}),
                   ...(solidText ? { border: "1.5px solid transparent" } : {}),
                 }}
               >
@@ -338,6 +331,7 @@ export default function Block({
                     ...S.doneToggle,
                     background: solidText ? SOLID_TICK : done ? ink : "transparent",
                     color: solidText ?? (done ? paper : ink),
+                    ...(!done ? { borderColor: baseColor } : {}),
                     ...(solidText ? { border: "1.5px solid transparent" } : {}),
                   }}
                 >

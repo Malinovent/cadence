@@ -125,8 +125,8 @@ export default function BlockSheet({ block: p, cats, tasks, weeks, onClose, onDe
                     onClick={() => (on ? actions.removeTag(p.id, c.id) : actions.addTag(p.id, c.id))}
                     style={{
                       ...S.sheetChip,
-                      borderColor: c.color,
-                      borderStyle: on ? "solid" : "dashed",
+                      borderColor: on ? c.color : withAlpha(c.color, "80"),
+                      borderStyle: "solid",
                       background: on ? withAlpha(c.color, "2e") : "transparent",
                     }}
                   >

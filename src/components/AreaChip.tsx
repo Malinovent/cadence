@@ -58,7 +58,8 @@ export default function AreaChip({ area: a, interaction, armed, onArm }: Props) 
       }}
       style={{
         ...S.trayBlock,
-        border: `1.5px ${armed ? "solid" : "dashed"} ${a.color}`,
+        border: `1.5px solid ${a.color}`,
+        borderLeft: `5px solid ${a.color}`,
         color: armed ? "#fff" : a.color,
         ...(armed ? { background: a.color } : null),
         ...trayVars(a.color),

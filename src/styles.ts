@@ -1349,16 +1349,16 @@ export const S = {
     color: ink,
     fontWeight: 600
   },
-  // "under": needs more. An outlined ink tag, the softer warning
+  // "under": needs more. An outlined rust tag, the softer warning (wireframes, Dec 2026)
   countUnder: {
-    color: ink,
-    border: `1px solid ${ink}`,
+    color: rust,
+    border: `1px solid ${rust}`,
     padding: "0 6px"
   },
-  // "over": past what it allows. A solid ink tag, the stronger warning
+  // "over": past what it allows. A solid rust tag, the stronger warning (wireframes, Dec 2026)
   countOver: {
-    color: "#fff",
-    background: warn,
+    color: paper,
+    background: rust,
     padding: "0 6px"
   },
   countBang: {

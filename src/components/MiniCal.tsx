@@ -97,7 +97,7 @@ export default function MiniCal({
                   height: Math.max(4, b.mins * scale - 1),
                   // several areas: the same blend as the calendar's block
                   background: b.buffer ? "transparent" : own[1] ? blendGradient(own.map((c) => c.color)) : color,
-                  border: b.buffer ? `1px dashed ${color}` : "none",
+                  border: b.buffer ? `1px solid ${color}` : "none",
                   opacity: b.done ? 0.55 : 1,
                 };
                 // every area's icon when there's room, side by side for a block in several (JP, 2026-11-08)

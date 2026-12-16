@@ -2,7 +2,7 @@ import type React from "react";
 import { blockCount, countStatus, type CountTone } from "../lib/blockCount";
 import { withAlpha } from "../lib/gesture";
 import type { PanelArea } from "../lib/panel";
-import { warn, S } from "../styles";
+import { ink, rust, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
 
 const TONE: Record<CountTone, React.CSSProperties> = {
@@ -12,9 +12,10 @@ const TONE: Record<CountTone, React.CSSProperties> = {
   over: S.countOver,
 };
 
-// placed but not yet done: fine stripes in the area's colour (JP, 2026-11-08, option C); the ink
-// stripes past a limit stay coarser and ink, so the two don't read alike
-const placed = (color: string) => `repeating-linear-gradient(45deg, ${color} 0 1.5px, transparent 1.5px 3.5px)`;
+// Wireframes (Dec 2026): planned but not done is the area's light tint, done is its full colour. The
+// over / under signal stays (JP: "the feature is important"), in rust: an outlined rust square is time
+// still short of a floor, a filled rust square is time past a ceiling. The dark bar is the goal.
+const placed = (color: string) => withAlpha(color, "55");
 
 /**
  * Visual B (JP, 2026-11-07): under an area, a square per block of its goal, filled as you plan,
@@ -37,8 +38,8 @@ export default function BlockCount({ area: a }: { area: PanelArea }) {
   // the red blocks should be hashed. Same for the at least"). Past an "at most" or "between": red.
   // Past an "at least": a green line, then the area's own colour.
   const over = c.extra > 0;
-  const lineColor = over ? warn : "var(--c-done)";
-  const pastColor = over ? warn : a.color;
+  const lineColor = ink;
+  const pastColor = over ? rust : a.color;
   // "between" reads as "at least" its low end plus "at most" its top (JP, 2026-11-08: "consistent
   // with our choices for in between"): once past the low end, the same green line as an "at least"
   const limit = a.balance.limit;
@@ -56,7 +57,7 @@ export default function BlockCount({ area: a }: { area: PanelArea }) {
                 ...S.squareFill,
                 left: `${done * 100}%`,
                 width: `${(fill - done) * 100}%`,
-                background: placed(pastColor),
+                background: over ? rust : placed(pastColor),
               }}
             />
           )}
@@ -70,7 +71,11 @@ export default function BlockCount({ area: a }: { area: PanelArea }) {
     const room = kind === "ceiling" || (kind === "range" && i >= c.needed);
     // the lighter edge marks empty room only; once anything is in a square it looks the same as any
     // other area's (JP, 2026-11-08: "the green fill looks different than the blue")
-    const border = `1.5px solid ${room && fill === 0 ? withAlpha(a.color, "99") : a.color}`;
+    // still short of a floor (or of a "between"'s low end): this square isn't planned in full, so rust
+    const short = c.tone === "under" && !room && fill < 1;
+    const border = short
+      ? `1.5px solid ${rust}`
+      : `1.5px solid ${room && fill === 0 ? withAlpha(a.color, "99") : a.color}`;
     const square = (
       <span key={i} style={{ ...S.square, border }}>
         {done > 0 && <span style={{ ...S.squareFill, width: `${done * 100}%`, background: a.color }} />}
@@ -87,7 +92,7 @@ export default function BlockCount({ area: a }: { area: PanelArea }) {
       </span>
     );
     return pastLow && i === c.needed
-      ? [<span key="low" style={{ ...S.goalLine, background: "var(--c-done)" }} />, square]
+      ? [<span key="low" style={{ ...S.goalLine, background: ink }} />, square]
       : square;
   });
 
@@ -119,7 +124,7 @@ export default function BlockCount({ area: a }: { area: PanelArea }) {
             borderRadius: 0,
             left: `${(c.squares / scale) * 100}%`,
             width: `${((c.filled - c.squares) / scale) * 100}%`,
-            background: placed(pastColor),
+            background: over ? rust : placed(pastColor),
           }}
         />
       )}
