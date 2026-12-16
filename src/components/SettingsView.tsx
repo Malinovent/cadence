@@ -2,6 +2,7 @@ import type React from "react";
 import { useRef, useState, type ChangeEvent } from "react";
 import AccountSync, { type AccountSyncProps } from "./AccountSync";
 import SetRow from "./SetRow";
+import RemindersSettings from "./RemindersSettings";
 import { downloadText } from "../lib/download";
 import { droppedLine, importSummaryLine } from "../lib/format";
 import type { CadenceData } from "../lib/model";
@@ -192,6 +193,10 @@ export default function SettingsView({
           <DayHoursRows hours={dayHours} onHours={onDayHours} />
           <BalanceRulesRow />
         </div>
+      </SettingsGroup>
+
+      <SettingsGroup id="reminders" title={m.remind.group}>
+        <RemindersSettings data={data} />
       </SettingsGroup>
 
       <SettingsGroup id="look" title={m.settings.groups.look}>

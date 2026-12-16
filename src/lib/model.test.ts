@@ -231,3 +231,21 @@ describe("normalizeData", () => {
     expect(normalizeData({ tasks: null })).toEqual({ data: defaultData(), dropped: 0 });
   });
 });
+
+describe("block reminders survive a load", () => {
+  it("keeps a valid reminder and drops a broken one", () => {
+    const raw = {
+      cats: [{ id: "rest", name: "Rest", color: "#A286C2", targetMins: 600, blockMins: 60 }],
+      weeks: [
+        [
+          { id: "a", catIds: ["rest"], day: 0, start: 540, mins: 60, label: "", desc: "", done: false, remind: 10 },
+          { id: "b", catIds: ["rest"], day: 1, start: 540, mins: 60, label: "", desc: "", done: false, remind: -3 },
+          { id: "c", catIds: ["rest"], day: 2, start: 540, mins: 60, label: "", desc: "", done: false, remind: 0 },
+        ],
+        [],
+      ],
+    };
+    const d = normalizeData(raw).data.weeks[0];
+    expect(d.map((b) => b.remind)).toEqual([10, undefined, 0]);
+  });
+});

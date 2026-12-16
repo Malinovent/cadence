@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RULES } from "./balancedWeeks";
 import type { Category, HistoryEntry } from "./model";
-import { daysBehind, paceLimit, weekSoFar } from "./weekSoFar";
+import { daysBehind, leansToward, paceLimit, weekSoFar } from "./weekSoFar";
 
 const h = (n: number) => n * 60;
 const cat = (id: string, limit: Category["limit"]): Category => ({ id, name: id, color: "#000", targetMins: 0, blockMins: 60, limit });
@@ -57,5 +57,47 @@ describe("weekSoFar", () => {
   });
   it("has one day left on Sunday", () => {
     expect(weekSoFar(cats, [], new Date(2026, 11, 20, 9), DEFAULT_RULES).daysLeft).toBe(1);
+  });
+});
+
+describe("the balance meter", () => {
+  const thu = new Date(2026, 11, 17, 12); // 3/7 of the week behind
+  it("reads balanced with the marker at the end when every area is on pace", () => {
+    const s = weekSoFar(cats, [], new Date(2026, 11, 14, 9), DEFAULT_RULES);
+    expect(s.mood).toBe("balanced");
+    expect(s.score).toBe(1);
+    expect(s.worst).toBeNull();
+  });
+  it("says how far an area is past its limit or behind pace, in half hours", () => {
+    const history = [tick("work", h(46), new Date(2026, 11, 16)), tick("rest", h(2), new Date(2026, 11, 15))];
+    const s = weekSoFar(cats, history, thu, DEFAULT_RULES);
+    const by = Object.fromEntries(s.areas.map((a) => [a.id, [a.lean, a.by]]));
+    expect(by.work).toEqual(["over", h(6)]); // 46h against 40h
+    expect(by.rest).toEqual(["under", h(4)]); // pace is 6h, 2h ticked
+    expect(by.proj).toEqual(["under", h(3)]); // pace is 3h, nothing ticked
+  });
+  it("reads mostly balanced when one area is a little off, and names it", () => {
+    const history = [
+      tick("rest", h(5), new Date(2026, 11, 15)),
+      tick("work", h(46), new Date(2026, 11, 16)),
+      tick("proj", h(3), new Date(2026, 11, 15)),
+    ];
+    const s = weekSoFar(cats, history, thu, DEFAULT_RULES);
+    expect(s.mood).toBe("mostly");
+    expect(s.worst?.id).toBe("work");
+    expect(s.score).toBeGreaterThan(0.75);
+    expect(s.score).toBeLessThan(1);
+  });
+  it("reads leaning when areas are well off, toward the one past its limit", () => {
+    const history = [tick("work", h(70), new Date(2026, 11, 16))];
+    const s = weekSoFar(cats, history, thu, DEFAULT_RULES);
+    expect(s.mood).toBe("leaning");
+    expect(leansToward(s)?.id).toBe("work");
+  });
+  it("leans toward no area when the week is only behind, so the card can say there's still time", () => {
+    const s = weekSoFar(cats, [], thu, DEFAULT_RULES);
+    expect(s.mood).toBe("leaning");
+    expect(s.score).toBeGreaterThanOrEqual(0);
+    expect(leansToward(s)).toBeNull();
   });
 });

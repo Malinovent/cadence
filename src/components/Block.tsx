@@ -13,6 +13,7 @@ import { BUFFER_COLOR } from "../lib/constants";
 import { solidInk, SOFT_TINT } from "../lib/doneStyle";
 import { areaText } from "../lib/areaInk";
 import { readDoneStyle } from "../state/doneStylePrefs";
+import Bell from "./Bell";
 import { ink, nowRing, paper, S } from "../styles";
 import BlockEditor from "./BlockEditor";
 import { useI18n } from "../i18n/I18nProvider";
@@ -213,7 +214,9 @@ export default function Block({
         // inputs keep their keys and the role holds no form fields.
         tabIndex={inline ? undefined : 0}
         role={inline ? undefined : "button"}
-        aria-label={inline ? undefined : blockAriaLabel(p, allCats, m.lib)}
+        aria-label={
+          inline ? undefined : blockAriaLabel(p, allCats, m.lib) + (p.remind !== undefined ? `, ${m.remind.hasReminder}` : "")
+        }
         onKeyDown={(e) => {
           // only keys on the block itself: the tick, task boxes and editor handle their own
           if (inline || e.target !== e.currentTarget) return;
@@ -266,6 +269,7 @@ export default function Block({
             ) : (
               <span style={S.narrowInitial}>{(cats[0]?.name ?? "?").slice(0, 1)}</span>
             )}
+            {p.remind !== undefined && <Bell size={10} />}
             {!buffer && narrowTick(height, rowH, cats.length) && (
               <button
                 type="button"
@@ -313,6 +317,11 @@ export default function Block({
               )}
             </span>
             <div style={S.placedTopRight}>
+              {p.remind !== undefined && (
+                <span style={S.blockBell}>
+                  <Bell size={12} />
+                </span>
+              )}
               <span style={{ ...S.placedDur, color: solid ? solid.soft : isNow ? ink : areaText(baseColor) }}>
                 {minsLeft !== null && !nowRoom ? `${m.block.now} · ${fmtLeft(minsLeft, m.lib)}` : fmtDur(p.mins, lang)}
               </span>

@@ -5,6 +5,7 @@ import { areaText, textOnFill } from "../lib/areaInk";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
 import BlockTasks from "./BlockTasks";
+import BlockRemind from "./BlockRemind";
 
 // the title takes the cursor only with a mouse: on touch that would open the keyboard at once (JP)
 const finePointer = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches;
@@ -110,6 +111,7 @@ export default function BlockEditor({
       </div>
       {/* the block's tasks, and the open tasks to add to it */}
       <BlockTasks block={p} cats={cats} tasks={tasks} weeks={weeks} actions={actions} />
+      <BlockRemind block={p} onChange={(remind) => actions.updateBlock(p.id, { remind })} />
       <div style={S.editActions}>
         <button
           className="cadence-coarse-only"

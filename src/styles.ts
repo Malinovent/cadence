@@ -2276,23 +2276,293 @@ export const S = {
     fontSize: 11,
     color: "var(--c-faint)"
   },
-  // "this week so far": a dot per area, filled in its colour when on track
-  paceDots: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 5,
-    margin: "6px 0 4px"
-  },
+  // a dot in an area's colour, in the balance meter's details
   paceDot: {
+    flex: "none",
     width: 12,
     height: 12,
     borderRadius: "50%",
     boxSizing: "border-box",
     border: `1.5px solid ${paper}`
   },
-  paceDotOpen: {
+  // the balance meter: a track from "Leaning" to "Balanced" with a marker
+  meterCard: {
+    border: 0,
+    width: "100%",
+    textAlign: "left",
+    font: "inherit",
+    cursor: "pointer",
+    alignItems: "flex-start"
+  },
+  meterBody: {
+    flex: 1,
+    minWidth: 0
+  },
+  meterTrack: {
+    position: "relative",
+    display: "block",
+    height: 8,
+    borderRadius: 4,
+    margin: "8px 6px 2px",
+    background: "color-mix(in srgb, var(--c-paper) 25%, transparent)"
+  },
+  meterFill: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    borderRadius: 4,
+    background: "color-mix(in srgb, var(--c-paper) 60%, transparent)"
+  },
+  meterMark: {
+    position: "absolute",
+    top: "50%",
+    width: 14,
+    height: 14,
+    borderRadius: "50%",
+    transform: "translate(-50%, -50%)",
+    background: paper,
+    border: `2px solid ${ink}`,
+    boxSizing: "border-box"
+  },
+  meterEnds: {
+    display: "flex",
+    justifyContent: "space-between",
+    fontFamily: BODY,
+    fontSize: 10,
+    opacity: 0.8
+  },
+  meterList: {
+    listStyle: "none",
+    margin: "8px 0 2px",
+    padding: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+    fontSize: 13
+  },
+  meterRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6
+  },
+  // block reminders (JP, 2026-12-16; wireframe "Remind me: every state")
+  remindBox: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+    padding: "10px 12px",
+    background: "var(--c-card)",
+    border: `1px solid ${line}`,
+    borderRadius: 8
+  },
+  remindBoxBig: {
+    padding: "12px 14px"
+  },
+  remindHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10
+  },
+  remindTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: 700
+  },
+  remindHint: {
+    fontSize: 13,
+    lineHeight: 1.35,
+    color: "var(--c-faint)"
+  },
+  switchTrack: {
+    position: "relative",
+    width: 48,
+    height: 28,
+    minWidth: 48,
+    borderRadius: 14,
+    border: 0,
+    padding: 0,
+    cursor: "pointer",
+    flex: "none"
+  },
+  switchKnob: {
+    position: "absolute",
+    top: 3,
+    left: 3,
+    width: 22,
+    height: 22,
+    borderRadius: "50%",
+    background: "var(--c-card)"
+  },
+  remindChips: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 8
+  },
+  remindChip: {
+    minHeight: 40,
+    padding: "0 12px",
+    borderRadius: 20,
+    border: `1.5px solid ${line}`,
+    background: "var(--c-card)",
+    color: ink,
+    fontFamily: BODY,
+    fontSize: 14,
+    fontWeight: 700,
+    cursor: "pointer"
+  },
+  remindOther: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    fontSize: 14
+  },
+  remindOtherInput: {
+    width: 72,
+    minHeight: 40,
+    padding: "0 8px",
+    border: `1.5px solid ${ink}`,
+    borderRadius: 6,
+    background: "var(--c-card)",
+    color: ink,
+    fontFamily: BODY,
+    fontSize: 15
+  },
+  remindScrim: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 1000,
+    background: "rgba(42,38,34,0.35)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16
+  },
+  remindAsk: {
+    maxWidth: 380,
+    width: "100%",
+    background: paper,
+    color: ink,
+    border: `1px solid ${ink}`,
+    borderRadius: 12,
+    padding: "22px 20px",
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    fontFamily: BODY,
+    textAlign: "left"
+  },
+  remindAskIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: "50%",
+    border: `1.5px solid ${ink}`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: ink
+  },
+  remindAskTitle: {
+    margin: 0,
+    fontFamily: HEAD,
+    fontSize: 24,
+    lineHeight: 1.15
+  },
+  remindAskBody: {
+    margin: 0,
+    fontSize: 16,
+    lineHeight: 1.45
+  },
+  remindAskSmall: {
+    margin: 0,
+    fontSize: 14,
+    lineHeight: 1.45,
+    color: "var(--c-faint)"
+  },
+  remindAskGo: {
+    minHeight: 48,
+    background: ink,
+    color: paper,
+    border: 0,
+    borderRadius: 6,
+    fontFamily: BODY,
+    fontSize: 16,
+    fontWeight: 700,
+    cursor: "pointer"
+  },
+  remindAskLater: {
+    alignSelf: "center",
+    minHeight: 44,
     background: "transparent",
-    border: "1.5px solid color-mix(in srgb, var(--c-paper) 45%, transparent)"
+    border: 0,
+    color: ink,
+    fontFamily: BODY,
+    fontSize: 15,
+    cursor: "pointer"
+  },
+  // a reminder shown inside the app, like the wireframe's lock-screen note
+  noteStack: {
+    position: "fixed",
+    top: 12,
+    left: "50%",
+    transform: "translateX(-50%)",
+    width: "min(380px, calc(100vw - 24px))",
+    zIndex: 1100,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8
+  },
+  note: {
+    display: "flex",
+    gap: 12,
+    alignItems: "flex-start",
+    textAlign: "left",
+    padding: "12px 14px",
+    borderRadius: 18,
+    border: `1px solid ${line}`,
+    background: "rgba(250,246,238,0.97)",
+    color: "#2a2622",
+    boxShadow: "0 6px 24px rgba(42,38,34,0.25)",
+    fontFamily: BODY,
+    cursor: "pointer"
+  },
+  noteIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 9,
+    background: "#f3ede2",
+    border: "1.5px solid #2a2622",
+    fontFamily: HEAD,
+    fontWeight: 700,
+    fontSize: 21,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flex: "none"
+  },
+  noteText: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: 2
+  },
+  noteMeta: {
+    display: "flex",
+    justifyContent: "space-between",
+    fontSize: 13,
+    color: "#5e564d"
+  },
+  noteTitle: {
+    fontSize: 16,
+    fontWeight: 700
+  },
+  noteBody: {
+    fontSize: 15
+  },
+  blockBell: {
+    display: "inline-flex",
+    alignItems: "center",
+    marginRight: 2
   },
   seasonCardCompact: {
     padding: "10px 14px",

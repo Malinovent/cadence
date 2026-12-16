@@ -5,6 +5,7 @@ import { fmtTime } from "../lib/time";
 import { withAlpha } from "../lib/gesture";
 import { ink, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
+import Bell from "./Bell";
 
 type Props = {
   week: WeekIndex;
@@ -50,6 +51,11 @@ export default function DayList({ week, day, blocks, cats, now, onTick, onOpen }
                 {name}
               </button>
               <span style={S.dayListMeta}>
+                {b.remind !== undefined && (
+                  <span style={S.blockBell}>
+                    <Bell size={12} title={m.remind.hasReminder} />
+                  </span>
+                )}
                 {live ? `${range} · ${m.dayList.now(fmtLeft(minutesLeft(b, point), m.lib))}` : range}
               </span>
             </span>

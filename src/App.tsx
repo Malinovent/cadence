@@ -57,6 +57,8 @@ import { isRemoteApply } from "./lib/syncUi";
 import type { Block, CadenceData } from "./lib/model";
 import { completion } from "./lib/stats";
 import { weekSoFar } from "./lib/weekSoFar";
+import { useReminderClock } from "./state/useReminderClock";
+import RemindNotes from "./components/RemindNotes";
 import { panelAreas } from "./lib/panel";
 import { readBalanceRules } from "./state/balanceRules";
 import { readPanelHidden, writePanelHidden } from "./state/panelPrefs";
@@ -103,6 +105,8 @@ export default function App() {
   // Supabase sync (no-op when not configured): header status, Settings "Account & sync", conflict banner
   const sync = useSync(store);
   const { m, lang } = useI18n();
+  // block reminders, test version: notes inside the app while it's open
+  useReminderClock(data.weeks, data.cats, m, lang);
   const earlyBird = useEarlyBird(sync.session?.email ?? null); // S1.11
   const [view, setView] = useState<View>("calendar");
   const [activeWeek, setActiveWeek] = useState<WeekIndex>(0); // 0 = this week, 1 = next week
@@ -626,6 +630,7 @@ export default function App() {
   return (
     <div style={S.root}>
       <style>{FONT_IMPORT}</style>
+      <RemindNotes />
       <Header
         view={view}
         setView={changeView}

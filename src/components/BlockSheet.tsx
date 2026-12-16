@@ -9,6 +9,7 @@ import { useKeyboard } from "../state/useKeyboard";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
 import BlockTasks from "./BlockTasks";
+import BlockRemind from "./BlockRemind";
 
 type Props = {
   block: Block;
@@ -158,6 +159,7 @@ export default function BlockSheet({ block: p, cats, tasks, weeks, onClose, onDe
             </div>
           </div>
           <BlockTasks block={p} cats={cats} tasks={tasks} weeks={weeks} actions={actions} big />
+          <BlockRemind block={p} onChange={(remind) => actions.updateBlock(p.id, { remind })} big />
         </div>
       </div>
     </>

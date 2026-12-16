@@ -312,3 +312,14 @@ describe("replaceAll", () => {
     expect(replaceAll(base(), next)).toBe(next);
   });
 });
+
+describe("reminders in templates", () => {
+  it("a saved template keeps a block's reminder", async () => {
+    const { saveTemplate } = await import("./actions");
+    const { defaultData } = await import("./model");
+    const d = defaultData();
+    const withBlock = { ...d, weeks: [[{ id: "a", catIds: [d.cats[0].id], day: 0, start: 540, mins: 60, label: "", desc: "", done: false, remind: 5 }], []] as typeof d.weeks };
+    const t = saveTemplate(withBlock, 0, "x", { uid: () => "t" }).templates.at(-1)!;
+    expect(t.blocks[0].remind).toBe(5);
+  });
+});

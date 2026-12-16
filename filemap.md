@@ -77,7 +77,8 @@
 - `src/lib/panel.ts` — S1.4/S1.5: the panel's area rows (area + this week's balance, buffer last), open task count, where a task is, its block's colour dots
 - `src/lib/balancedWeeks.ts` — S1.3: calendar weeks and weather seasons, ticked minutes per week from history, `limitKept` / `weekBalanced` with `BalanceRules`, `season` (marks + count)
 - `src/lib/areaInk.ts` — readable text for light area colours: `areaText` (the colour mixed toward the theme's ink, ≥4.5:1 on the card), `textOnFill` (dark or white on a filled colour), WCAG `contrast`
-- `src/lib/weekSoFar.ts` — "this week so far": each area judged at the week's pace (floors pro-rated by whole days behind, ceilings as they stand), on-track count and days left
+- `src/lib/weekSoFar.ts` — "this week so far": each area judged at the week's pace (floors pro-rated by whole days behind, ceilings as they stand); how far off each is, the meter's score (average closeness), and balanced / mostly / leaning
+- `src/lib/remind.ts` — block reminders: the timing presets, when a note goes out, the ones still to come and the ones due between two checks
 - `src/lib/now.ts` — "now" on the grid: `nowPoint`, `isNowBlock`, `minutesLeft`, `fmtLeft`, `nowLineTop`, `fmtClock`, `msToNextMinute`
 - `src/lib/dayview.ts` — phone day view maths: `defaultDay`, `swipeDay`, `daysWithBlocks`; row-height-scaled block text thresholds (`tallerThan`, `blockText`); the phone week's room for a block's tick under its icons (`narrowTick`)
 - `src/lib/__fixtures__/legacy.ts` — legacy-app data fixture for tests
@@ -96,6 +97,8 @@
 - `src/state/useKeyboard.ts` — `useKeyboard()`: how far the on-screen keyboard covers the bottom (visual viewport), so the block sheet and the phone tray rise above it
 - `src/state/sound.ts` — plays the sounds with Web Audio (unlocked on the first tap), the per-device volume (`cadence:ui:soundVolume`, 0 = off)
 - `src/state/doneStylePrefs.ts` — Done blocks per device (`cadence:ui:doneStyle`), kept in memory for every block
+- `src/state/remindPrefs.ts` — reminders on this device (`cadence:remind:device`), notes already shown (`cadence:remind:fired`), showing a note (in the app, and as a browser notification where allowed). Test version: no push server
+- `src/state/useReminderClock.ts` — test version: while the app is open, shows the notes that came due, every 15 seconds
 - `src/state/themePrefs.ts` — the look per device (`cadence:ui:theme`), applied as `<html data-theme>`, following the device when asked
 - `src/state/dayHoursPrefs.ts` — the calendar's hours per device (`cadence:ui:dayHours`)
 - `src/state/useIsPhone.ts` — `useIsPhone()`: matchMedia `(max-width: 899px)`, live, SSR default false
@@ -137,7 +140,13 @@
 - `src/components/BlockSheet.tsx` — phone: a block in a floating sheet (day and time, Delete, Done on top; 44 px controls; rides above the keyboard)
 - `src/components/BlockTasks.tsx` — a block's tasks and the open tasks to add or move into it, shared by the popup and the sheet
 - `src/components/BalancedWeeksCard.tsx` — "N balanced weeks this season" card with a square per week (Stats only since 2026-12-16)
-- `src/components/ThisWeekCard.tsx` — above the grid: "3 of 4 areas on track so far" with a dot per area; "Still time to rebalance" and the days left instead of a 0
+- `src/components/ThisWeekCard.tsx` — above the grid: one balance meter from Leaning to Balanced with a plain line ("Mostly balanced so far, Work is running high"); a tap lists what pulls it off; never a count or score
+- `src/components/BlockRemind.tsx` — "Remind me" in the block popup and sheet: switch (off by default), At start / 5 / 10 / 15 / 30 min / 1 hour / Other
+- `src/components/RemindAsk.tsx` — the explainer before the browser's permission prompt, once per device
+- `src/components/RemindNotes.tsx` — reminders shown inside the app, drawn like a phone's notification
+- `src/components/RemindersSettings.tsx` — Settings → Reminders: on this device, how many this week, send a test reminder
+- `src/components/remindNote.ts` — a reminder's words ("People starts in 10 minutes", "7pm to 8:30pm")
+- `src/components/Bell.tsx` — the reminder bell on blocks and rows
 - `src/components/StatsView.tsx` — Stats: season card (tap a week), any week with ‹ ›, last 12 weeks, empty state
 - `src/components/WeekRows.tsx` — Stats, one week: per area a bar with its target, ✓ or "1h short" / "1h over"
 - `src/components/TrendLines.tsx` — Stats, Trends: a line per area over 12 weeks / 6 months / a year, its recent average and an arrow

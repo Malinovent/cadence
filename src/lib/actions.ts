@@ -179,6 +179,7 @@ export const saveTemplate = (data: CadenceData, week: WeekIndex, name?: string, 
       label: p.label,
       desc: p.desc || "",
       ...(isBuffer(p) ? { buffer: true as const } : {}),
+      ...(p.remind !== undefined ? { remind: p.remind } : {}),
     })),
   };
   return { ...data, templates: [...data.templates, tpl] };
@@ -239,6 +240,7 @@ export const saveDayTemplate = (
         label: p.label,
         desc: p.desc || "",
         ...(isBuffer(p) ? { buffer: true as const } : {}),
+        ...(p.remind !== undefined ? { remind: p.remind } : {}),
       })),
   };
   return { ...data, templates: [...data.templates, tpl] };

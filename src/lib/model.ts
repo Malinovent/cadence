@@ -26,8 +26,13 @@ export type Block = {
   done: boolean;
   buffer?: true; // S1.2: unassigned buffer time; catIds is [] and it never counts toward an area
   sourceTaskId?: string; // S1.5: the block was made by dropping this task on empty time
+  // Block reminders (JP, 2026-12-16): minutes before the start to send a note, 0 = at the start,
+  // absent = no reminder. Off on every new block; templates keep it.
+  remind?: number;
 };
 export type TemplateBlock = Omit<Block, "id" | "done">;
+/** The furthest ahead a reminder can be: a day. */
+export const REMIND_MAX = 24 * 60;
 // `day: true` (JP, 2026-11-08): a day template, its blocks all on day 0 and used on any one day.
 // An older copy of the app drops the flag and shows it as a week template with Monday only.
 export type Template = { id: string; name: string; blocks: TemplateBlock[]; day?: true };
@@ -161,6 +166,11 @@ export const normalizeData = (partial: unknown, lang: "en" | "fr" = "en"): { dat
   const catSet = new Set(cats.map((c) => c.id));
 
   const cleanBlock = (p: Migrated): TemplateBlock | null => {
+    const b = cleanBlockBody(p);
+    if (b && isNum(p.remind) && Number.isInteger(p.remind) && p.remind >= 0 && p.remind <= REMIND_MAX) b.remind = p.remind;
+    return b;
+  };
+  const cleanBlockBody = (p: Migrated): TemplateBlock | null => {
     const { day, start, mins } = p;
     if (typeof day !== "number" || !Number.isInteger(day) || day < 0 || day > 6) return null;
     // anywhere midnight to midnight (JP, 2026-11-07: the calendar's hours are a setting). An older
