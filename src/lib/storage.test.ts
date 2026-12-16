@@ -45,6 +45,7 @@ describe("storage", () => {
     const s = new FakeStorage();
     saveData(data, s);
     expect([...s.map.keys()].sort()).toEqual([
+      "cadence:calendar",
       "cadence:cats",
       "cadence:history",
       "cadence:streaks",

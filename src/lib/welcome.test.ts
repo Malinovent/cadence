@@ -21,7 +21,7 @@ describe("welcome back", () => {
   });
   it("says what a tap replaces", () => {
     expect(replaceNote(0)).toBeNull();
-    expect(replaceNote(1)).toBe("It replaces the block in Week 1.");
-    expect(replaceNote(4)).toBe("It replaces the 4 blocks in Week 1.");
+    expect(replaceNote(1)).toBe("It replaces the block in this week.");
+    expect(replaceNote(4)).toBe("It replaces the 4 blocks in this week.");
   });
 });

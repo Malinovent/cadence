@@ -28,6 +28,7 @@ export const buildExport = (data: CadenceData, now: Date = new Date()): ExportEn
     history: data.history,
     streaks: data.streaks,
     tasks: data.tasks,
+    calendar: data.calendar,
   },
 });
 

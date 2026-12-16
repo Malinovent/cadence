@@ -2080,6 +2080,192 @@ export const S = {
   weekBarCard: {
     flex: "1 1 280px"
   },
+  // dated weeks (JP, 2026-12-16): ‹ This week / Dec 14 to 20 ›
+  weekNav: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12
+  },
+  weekNavArrow: {
+    width: 44,
+    height: 44,
+    flex: "none",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    border: `1px solid ${line}`,
+    borderRadius: 6,
+    background: "var(--c-card)",
+    color: ink,
+    fontFamily: BODY,
+    fontSize: 22,
+    lineHeight: 1,
+    cursor: "pointer"
+  },
+  weekNavArrowOff: {
+    opacity: 0.35,
+    cursor: "default"
+  },
+  weekNavText: {
+    display: "flex",
+    flexDirection: "column",
+    minWidth: 0,
+    flex: 1
+  },
+  weekName: {
+    margin: 0,
+    fontFamily: HEAD,
+    fontSize: 21,
+    fontWeight: 600,
+    lineHeight: 1.15,
+    color: ink
+  },
+  weekRange: {
+    fontSize: 14,
+    color: "var(--c-muted)"
+  },
+  backToWeek: {
+    alignSelf: "flex-start",
+    padding: 0,
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    fontFamily: BODY,
+    fontSize: 14,
+    color: ink,
+    textDecoration: "underline"
+  },
+  pastNote: {
+    fontSize: 14,
+    color: "var(--c-muted)",
+    margin: "8px 0"
+  },
+  // next week starts with a choice (JP, 2026-12-16)
+  nextEmpty: {
+    background: "var(--c-card)",
+    border: `1px solid ${ink}`,
+    borderRadius: 8,
+    padding: "16px 18px",
+    margin: "12px 0",
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    maxWidth: 640
+  },
+  nextEmptyTitle: {
+    margin: 0,
+    fontFamily: HEAD,
+    fontSize: 20,
+    fontWeight: 600
+  },
+  nextEmptyBody: {
+    margin: 0,
+    fontSize: 15,
+    color: "var(--c-soft)"
+  },
+  nextEmptyRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    padding: "10px 12px",
+    border: `1px solid ${line}`,
+    borderRadius: 6,
+    background: paper
+  },
+  nextEmptyText: {
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    minWidth: 0
+  },
+  nextEmptyName: {
+    fontWeight: 700,
+    fontSize: 15
+  },
+  nextEmptyBlurb: {
+    fontSize: 14,
+    color: "var(--c-muted)"
+  },
+  nextEmptyBtn: {
+    flex: "none",
+    minHeight: 44,
+    padding: "0 16px",
+    border: `1.5px solid ${ink}`,
+    borderRadius: 6,
+    background: "transparent",
+    color: ink,
+    fontFamily: BODY,
+    fontSize: 15,
+    fontWeight: 700,
+    cursor: "pointer"
+  },
+  // the phone's day as a list (JP, 2026-12-16)
+  dayList: {
+    listStyle: "none",
+    margin: "8px 0",
+    padding: 0,
+    background: "var(--c-card)",
+    border: `1px solid ${line}`,
+    borderRadius: 8,
+    overflow: "hidden"
+  },
+  dayListRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 52,
+    padding: "8px 12px",
+    borderTop: `1px solid ${line}`
+  },
+  dayListTime: {
+    width: 48,
+    flex: "none",
+    fontSize: 14,
+    fontWeight: 700,
+    color: "var(--c-soft)"
+  },
+  dayListMain: {
+    flex: 1,
+    minWidth: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 2
+  },
+  dayListName: {
+    fontSize: 15,
+    fontWeight: 700,
+    border: "none",
+    background: "transparent",
+    padding: 0,
+    textAlign: "left",
+    fontFamily: BODY,
+    color: ink,
+    cursor: "pointer"
+  },
+  dayListMeta: {
+    fontSize: 13,
+    color: "var(--c-muted)"
+  },
+  dayListTick: {
+    width: 32,
+    height: 32,
+    flex: "none",
+    borderRadius: "50%",
+    boxSizing: "border-box",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    fontSize: 16,
+    fontWeight: 700,
+    padding: 0
+  },
+  dayListEmpty: {
+    padding: "16px 12px",
+    fontSize: 15,
+    color: "var(--c-muted)"
+  },
   showPanelBtn: {
     alignSelf: "flex-start",
     padding: 0,

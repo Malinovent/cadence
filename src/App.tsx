@@ -7,7 +7,9 @@ import AreasPanel from "./components/AreasPanel";
 import PhoneDock from "./components/PhoneDock";
 import WeekBar from "./components/WeekBar";
 import WeekFooter from "./components/WeekFooter";
-import WeekGrid from "./components/WeekGrid";
+import WeekGrid, { DayStrip } from "./components/WeekGrid";
+import DayList from "./components/DayList";
+import NextWeekStart from "./components/NextWeekStart";
 import WelcomeBack from "./components/WelcomeBack";
 import UndoBar from "./components/UndoBar";
 import PurposePage from "./components/PurposePage";
@@ -25,7 +27,17 @@ import BlockSheet from "./components/BlockSheet";
 import WeekReview from "./components/WeekReview";
 import TemplatePreview from "./components/TemplatePreview";
 import { previewChange } from "./lib/templatePreview";
-import { readPhoneView, writePhoneView, type PhoneView } from "./state/phoneViewPrefs";
+import {
+  readBlankWeek,
+  readDayAs,
+  readPhoneView,
+  writeBlankWeek,
+  writeDayAs,
+  writePhoneView,
+  type DayAs,
+  type PhoneView,
+} from "./state/phoneViewPrefs";
+import { addDays, catchUpWeeks, mondayOf, weekRange, weeksBetween, weekWillMove } from "./lib/weekDates";
 import { hasReview, weekReview, type WeekReview as Review } from "./lib/review";
 import { relabelDefaults } from "./lib/onboarding";
 import type { Guide } from "./lib/guide";
@@ -39,7 +51,7 @@ import type { SlotTap } from "./lib/slotMenu";
 import { useInteraction } from "./interaction/useInteraction";
 import { applyDayTemplate, applyTemplate, moveBlock as moveBlockTo, type WeekIndex } from "./lib/actions";
 import { ROW_H_PHONE } from "./lib/constants";
-import { defaultDay } from "./lib/dayview";
+import { daysWithBlocks, defaultDay } from "./lib/dayview";
 import { resolveDrop } from "./lib/gesture";
 import { isRemoteApply } from "./lib/syncUi";
 import type { Block, CadenceData } from "./lib/model";
@@ -65,6 +77,23 @@ import HandoffCard from "./components/HandoffCard";
 import { movedTo } from "./lib/handoff";
 import { useHandoffReceive } from "./state/useHandoffReceive";
 
+// a past week is drawn with the same grid, but nothing in it answers (JP, 2026-12-16)
+const noop = () => {};
+const readOnlyActions = {
+  placeBlock: noop,
+  moveBlock: noop,
+  addTag: noop,
+  removeTag: noop,
+  updateBlock: noop,
+  removeBlock: noop,
+  toggleDone: noop,
+  toggleTask: noop,
+  attachTask: noop,
+  detachTask: noop,
+};
+// inert: no clicks, taps, drags or keyboard focus inside (set by hand: React 18 has no inert prop)
+const setInert = (el: HTMLElement | null) => el?.setAttribute("inert", "");
+
 // the old address's build only (JP, 2026-11-18): where Rebalance lives now. That build shows the
 // move and the app as it was, without the sign-in and intro pages a new visitor would get.
 const MOVED_TO = movedTo(import.meta.env.VITE_MOVED_TO);
@@ -77,6 +106,8 @@ export default function App() {
   const earlyBird = useEarlyBird(sync.session?.email ?? null); // S1.11
   const [view, setView] = useState<View>("calendar");
   const [activeWeek, setActiveWeek] = useState<WeekIndex>(0); // 0 = this week, 1 = next week
+  // dated weeks (JP, 2026-12-16): a past week shown read-only, 0 = last week; null = this or next week
+  const [pastIdx, setPastIdx] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null); // block open in the inline editor
   const [armedCatId, setArmedCatId] = useState<string | null>(null); // tap-to-place: armed tray category
   const [slotTap, setSlotTap] = useState<SlotTap | null>(null); // S1.6: the add window, open on this slot
@@ -85,7 +116,7 @@ export default function App() {
   const [lastEdit, setLastEdit] = useState(() => store.getSnapshot().meta.updatedAt);
   const [welcomeAnswered, setWelcomeAnswered] = useState(readWelcomeAnswered);
   const [undo, setUndo] = useState<UndoOffer | null>(null);
-  const [review, setReview] = useState<Review | null>(null); // roll forward: how that week went // a week just replaced or rolled forward
+  const [review, setReview] = useState<Review | null>(null); // how the week that just ended went
   const [phoneDay, setPhoneDay] = useState(() => defaultDay(0, new Date())); // phone: the one day shown, Mon = 0
   // the phone: one day or the whole week at a glance (JP, 2026-11-08)
   const [phoneView, setPhoneViewState] = useState<PhoneView>(readPhoneView);
@@ -93,6 +124,14 @@ export default function App() {
     setPhoneViewState(v);
     writePhoneView(v);
   };
+  // the phone's day as a calendar or a list (JP, 2026-12-16)
+  const [dayAs, setDayAsState] = useState<DayAs>(readDayAs);
+  const setDayAs = (v: DayAs) => {
+    setDayAsState(v);
+    writeDayAs(v);
+  };
+  // next week: "Start blank" picked for the week starting on this Monday (this device)
+  const [blankWeek, setBlankWeek] = useState(readBlankWeek);
   // a template, starter week or day template being previewed before it's used (JP, 2026-11-08)
   const [pending, setPending] = useState<
     | { kind: "week" | "starter"; id: string; week: WeekIndex; welcome?: boolean }
@@ -166,6 +205,7 @@ export default function App() {
   };
   const changeWeek = (w: WeekIndex) => {
     setActiveWeek(w);
+    setPastIdx(null);
     setArmedCatId(null);
     setSlotTap(null);
   };
@@ -305,18 +345,6 @@ export default function App() {
     }
   };
 
-  // week 2 becomes week 1, and the view jumps back to it
-  // ...with a turn-of-the-page sound and how that week went; a balanced one gets its fanfare
-  const onAdvance = () => {
-    const r = weekReview(data, readBalanceRules(), m.lib);
-    withUndo(m.undo.rolled, () => actions.advanceWeek());
-    changeWeek(0);
-    playSound("roll");
-    if (hasReview(r)) {
-      setReview(r);
-      if (r.balanced) playSound("fanfare", 320);
-    }
-  };
 
   // editor day chips: move the block; on phone the view follows it, if it actually moved
   const onMoveToDay = (p: Block, day: number) => {
@@ -350,6 +378,72 @@ export default function App() {
   useEffect(() => {
     store.adjust((d) => returnEnded(d, now));
   }, [store, now, data.tasks]);
+
+  // dated weeks (JP, 2026-12-16), in place of Roll forward: once a Monday has passed, this week
+  // goes into the past and next week becomes this week, with how the ended week went. Automatic,
+  // so not an edit. Weeks saved before dates take the current Monday.
+  const lib = m.lib;
+  useEffect(() => {
+    const before = store.getSnapshot().data;
+    const moving = weekWillMove(before, now);
+    const r = moving ? weekReview(before, readBalanceRules(), lib) : null;
+    store.adjust((d) => catchUpWeeks(d, now));
+    if (!moving) return;
+    setActiveWeek(0);
+    setPastIdx(null);
+    setEditingId(null);
+    if (r && hasReview(r)) setReview(r);
+  }, [store, now, data.calendar.weekOf, lib]);
+  const thisStart = data.calendar.weekOf ?? mondayOf(now);
+  const nextStart = addDays(thisStart, 7);
+  const past = pastIdx === null ? null : (data.calendar.past[pastIdx] ?? null);
+  const shownStart = past ? past.start : activeWeek === 0 ? thisStart : nextStart;
+  const pastAgo = past ? weeksBetween(past.start, thisStart) : 0;
+  const shownName = past ? (pastAgo <= 1 ? m.week.lastWeek : m.week.weeksAgo(pastAgo)) : m.week.names[activeWeek];
+  const goPast = (i: number) => {
+    setPastIdx(i);
+    setEditingId(null);
+    setArmedCatId(null);
+    setSlotTap(null);
+  };
+  const pastCount = data.calendar.past.length;
+  const onBack =
+    past && pastIdx !== null
+      ? pastIdx + 1 < pastCount
+        ? () => goPast(pastIdx + 1)
+        : null
+      : activeWeek === 1
+        ? () => changeWeek(0)
+        : pastCount > 0
+          ? () => goPast(0)
+          : null;
+  const onAhead =
+    past && pastIdx !== null
+      ? pastIdx === 0
+        ? () => changeWeek(0)
+        : () => goPast(pastIdx - 1)
+      : activeWeek === 0
+        ? () => changeWeek(1)
+        : null;
+  // next week, still empty: it starts with a choice (JP, 2026-12-16)
+  const nextChoice = !past && activeWeek === 1 && data.weeks[1].length === 0 && blankWeek !== nextStart;
+  // the grid's shape: the phone's week, the phone's day, or the desktop's week
+  const gridShape =
+    isPhone && phoneView === "week"
+      ? { rowH: 24, narrow: true }
+      : isPhone
+        ? {
+            rowH: ROW_H_PHONE,
+            days: [phoneDay],
+            phone: {
+              day: phoneDay,
+              setDay: (d: number) => {
+                setPhoneDay(d);
+                setSlotTap(null);
+              },
+            },
+          }
+        : {};
 
   // calendar view: the panel's content (desktop side panel or phone dock) and the bars around the grid
   const done = completion(data, activeWeek);
@@ -576,8 +670,11 @@ export default function App() {
                 />
               )}
               <WeekBar
-                week={activeWeek}
-                setWeek={changeWeek}
+                name={shownName}
+                range={weekRange(shownStart, lang)}
+                onBack={onBack}
+                onAhead={onAhead}
+                onThisWeek={past || activeWeek === 1 ? () => changeWeek(0) : null}
                 season={season(data.cats, data.history, new Date(), readBalanceRules())}
                 footnote={m.week.ticked(done.done, done.total)}
                 onShowPanel={!isPhone && panelHidden ? () => setHidden(false) : null}
@@ -600,51 +697,116 @@ export default function App() {
                   ))}
                 </div>
               )}
-              <WeekGrid
-                week={activeWeek}
-                blocks={data.weeks[activeWeek]}
-                cats={data.cats}
-                tasks={data.tasks}
-                weeks={data.weeks}
-                editingId={editingId}
-                setEditingId={setEditingId}
-                interaction={interaction}
-                armedCatId={armedCatId}
-                onPlaced={() => setArmedCatId(null)}
-                actions={live}
-                onMoveToDay={onMoveToDay}
-                onEmptyTap={setSlotTap}
-                slotMark={slotTap}
-                bounds={bounds}
-                {...(isPhone && phoneView === "week"
-                  ? { rowH: 24, narrow: true }
-                  : isPhone
-                    ? {
-                        rowH: ROW_H_PHONE,
-                        days: [phoneDay],
-                        phone: {
-                          day: phoneDay,
-                          setDay: (d: number) => {
-                            setPhoneDay(d);
-                            setSlotTap(null);
-                          },
-                        },
-                      }
-                    : {})}
-              />
-              <WeekFooter
-                data={data}
-                week={activeWeek}
-                actions={actions}
-                onApplyTemplate={(id) => setPending({ kind: "week", id, week: activeWeek })}
-                onApplyStarter={(id) => setPending({ kind: "starter", id, week: activeWeek })}
-                onApplyDay={(id) => setPending({ kind: "day", id, week: activeWeek, day: shownDay })}
-                onSaveWeek={() => setPending({ kind: "saveWeek", week: weekToSave, name: "" })}
-                onSaveDay={() =>
-                  setPending({ kind: "saveDay", week: weekToSave, day: dayToSave(weekToSave, shownDay), name: "" })
-                }
-                onAdvance={onAdvance}
-              />
+              {isPhone && phoneView === "day" && !nextChoice && (
+                <div role="group" aria-label={m.dayList.label} style={S.phoneViewToggle}>
+                  {(["calendar", "list"] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={dayAs === v}
+                      onClick={() => {
+                        setDayAs(v);
+                        setSlotTap(null);
+                      }}
+                      style={{ ...S.kindBtn, ...S.setSeg, ...(dayAs === v ? S.kindBtnActive : {}) }}
+                    >
+                      {m.dayList[v]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {past && <p style={S.pastNote}>{m.week.pastNote}</p>}
+              {nextChoice ? (
+                <NextWeekStart
+                  data={data}
+                  thisRange={weekRange(thisStart, lang)}
+                  onCopy={() => withUndo(m.undo.copied, () => actions.copyThisWeek())}
+                  onStarter={(id) => setPending({ kind: "starter", id, week: 1 })}
+                  onBlank={() => {
+                    writeBlankWeek(nextStart);
+                    setBlankWeek(nextStart);
+                  }}
+                />
+              ) : past ? (
+                // a past week: kept to look back on, nothing in it can be changed
+                <div ref={setInert} aria-readonly="true">
+                  {isPhone && phoneView === "day" && dayAs === "list" ? (
+                    <>
+                      <DayStrip day={phoneDay} setDay={setPhoneDay} hasBlocks={daysWithBlocks(past.blocks)} />
+                      <DayList week={1} day={phoneDay} blocks={past.blocks} cats={data.cats} now={now} onTick={noop} onOpen={noop} />
+                    </>
+                  ) : (
+                    <WeekGrid
+                      week={1}
+                      blocks={past.blocks}
+                      cats={data.cats}
+                      tasks={data.tasks}
+                      weeks={data.weeks}
+                      editingId={null}
+                      setEditingId={noop}
+                      interaction={interaction}
+                      armedCatId={null}
+                      onPlaced={noop}
+                      actions={readOnlyActions}
+                      bounds={gridBounds(dayHours, [past.blocks, []])}
+                      {...gridShape}
+                    />
+                  )}
+                </div>
+              ) : isPhone && phoneView === "day" && dayAs === "list" ? (
+                <>
+                  <DayStrip
+                    day={phoneDay}
+                    setDay={(d) => {
+                      setPhoneDay(d);
+                      setSlotTap(null);
+                    }}
+                    hasBlocks={daysWithBlocks(data.weeks[activeWeek])}
+                  />
+                  <DayList
+                    week={activeWeek}
+                    day={phoneDay}
+                    blocks={data.weeks[activeWeek]}
+                    cats={data.cats}
+                    now={now}
+                    onTick={(id) => live.toggleDone(activeWeek, id)}
+                    onOpen={setEditingId}
+                  />
+                </>
+              ) : (
+                <WeekGrid
+                  week={activeWeek}
+                  blocks={data.weeks[activeWeek]}
+                  cats={data.cats}
+                  tasks={data.tasks}
+                  weeks={data.weeks}
+                  editingId={editingId}
+                  setEditingId={setEditingId}
+                  interaction={interaction}
+                  armedCatId={armedCatId}
+                  onPlaced={() => setArmedCatId(null)}
+                  actions={live}
+                  onMoveToDay={onMoveToDay}
+                  onEmptyTap={setSlotTap}
+                  slotMark={slotTap}
+                  bounds={bounds}
+                  {...gridShape}
+                />
+              )}
+              {!past && !nextChoice && (
+                <WeekFooter
+                  data={data}
+                  week={activeWeek}
+                  actions={actions}
+                  onApplyTemplate={(id) => setPending({ kind: "week", id, week: activeWeek })}
+                  onApplyStarter={(id) => setPending({ kind: "starter", id, week: activeWeek })}
+                  onApplyDay={(id) => setPending({ kind: "day", id, week: activeWeek, day: shownDay })}
+                  onSaveWeek={() => setPending({ kind: "saveWeek", week: weekToSave, name: "" })}
+                  onSaveDay={() =>
+                    setPending({ kind: "saveDay", week: weekToSave, day: dayToSave(weekToSave, shownDay), name: "" })
+                  }
+                />
+              )}
             </main>
           </div>
           {isPhone && <PhoneDock {...panel} folded={panelHidden && !onb.guide} onShow={() => setHidden(false)} forceTab={onb.tab} />}

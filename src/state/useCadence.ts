@@ -33,6 +33,7 @@ const makeActions = (store: CadenceStore) => {
     applyStarter: b(applyStarter),
     deleteTemplate: b(A.deleteTemplate),
     advanceWeek: b(A.advanceWeek),
+    copyThisWeek: b(A.copyThisWeek),
     resetStats: b(A.resetStats),
     updateCat: b(A.updateCat),
     addCat: b(A.addCat),

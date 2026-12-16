@@ -35,7 +35,28 @@ export const en = {
     ok: "OK",
   },
   week: {
-    names: ["Week 1", "Week 2"] as [string, string],
+    // dated weeks (JP, 2026-12-16): "This week" and "Next week", each with its dates
+    names: ["This week", "Next week"] as [string, string],
+    lastWeek: "Last week",
+    weeksAgo: (n: number) => `${n} weeks ago`,
+    prev: "Earlier week",
+    next: "Later week",
+    backToThis: "Back to this week",
+    pastNote: "A past week, kept to look back on. It can't be changed.",
+    nextEmpty: {
+      title: "Next week is empty",
+      body: "How do you want to start it? Nothing changes until you pick.",
+      copy: "Copy this week",
+      copyBlurb: (range: string) => `Same blocks as ${range}, with every tick cleared.`,
+      copyBtn: "Copy",
+      copyNone: "This week has no blocks to copy yet.",
+      starter: "Start from a starter week",
+      starterBlurb: "Work-heavy, Family or Recovery.",
+      starterBtn: "Choose",
+      blank: "Start blank",
+      blankBlurb: "Place blocks yourself.",
+      blankBtn: "Start blank",
+    },
     showPanel: "◂ Show areas and tasks",
     ticked: (done: number, total: number) => `${done} of ${total} ${total === 1 ? "block" : "blocks"} ticked this week`,
   },
@@ -112,13 +133,12 @@ export const en = {
     templateName: (n: number) => `Template ${n}`,
     apply: "preview",
     starters: "Starter weeks",
-    applyStarter: (name: string, week: number) => `Preview ${name} for Week ${week}`,
+    applyStarter: (name: string, week: string) => `Preview ${name} for ${week.toLowerCase()}`,
     // day templates (JP, 2026-11-08)
     dayTemplates: "Day templates",
     saveDay: "＋ Save a day",
     dayTemplateName: (n: number) => `Day ${n}`,
     whichDay: "Day",
-    rollForward: "⟳ Roll forward → next week becomes Week 1",
   },
   slot: {
     addAt: (day: string, time: string) => `Add at ${day} ${time}`,
@@ -338,10 +358,10 @@ export const en = {
   },
   // before a template is used: what it will do (JP, 2026-11-08)
   preview: {
-    into: (week: string) => `Into ${week}`,
-    intoDay: (week: string, day: string) => `Into ${day}, ${week}`,
+    into: (week: string) => `Into ${week.toLowerCase()}`,
+    intoDay: (week: string, day: string) => `Into ${day}, ${week.toLowerCase()}`,
     replacesWeek: (n: number, week: string) =>
-      n === 0 ? `${week} is empty.` : `Replaces the ${n === 1 ? "block" : `${n} blocks`} in ${week}. You can undo.`,
+      n === 0 ? `${week} is empty.` : `Replaces the ${n === 1 ? "block" : `${n} blocks`} in ${week.toLowerCase()}. You can undo.`,
     replacesDay: (n: number, day: string) =>
       n === 0 ? `${day} is empty.` : `Replaces the ${n === 1 ? "block" : `${n} blocks`} on ${day}. You can undo.`,
     empty: "No blocks.",
@@ -351,18 +371,27 @@ export const en = {
     // saving a week or a day (JP, 2026-11-08)
     saveWeek: "Save this week",
     saveDay: "Save a day",
-    from: (week: string) => `From ${week}`,
-    fromDay: (week: string, day: string) => `From ${day}, ${week}`,
+    from: (week: string) => `From ${week.toLowerCase()}`,
+    fromDay: (week: string, day: string) => `From ${day}, ${week.toLowerCase()}`,
     keeps: "Your week stays as it is.",
     whichWeek: "Week",
     save: "Save",
   },
   // the phone: one day, or the whole week at a glance (JP, 2026-11-08)
   phoneView: { label: "Show", day: "Day", week: "Week", openDay: (day: string) => `Open ${day}` },
+  // the phone's day as a list (JP, 2026-12-16), beside the calendar
+  dayList: {
+    label: "Day as",
+    calendar: "Calendar",
+    list: "List",
+    empty: "Nothing planned this day.",
+    now: (left: string) => `Now, ${left}`,
+    buffer: "Buffer",
+  },
   undo: {
     replaced: (week: string) => `${week} replaced.`,
     replacedDay: (day: string) => `${day} replaced.`,
-    rolled: "Rolled forward.",
+    copied: "This week copied into next week.",
     deleted: "Block deleted.",
     action: "Undo",
     dismiss: "Dismiss",

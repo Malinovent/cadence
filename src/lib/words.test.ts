@@ -43,7 +43,7 @@ describe("French (Canada) wording of the lib", () => {
     expect(statusBadge("synced", LIB_FR)?.label).toBe("synchronisé");
     expect(statusSentence("local", LIB_FR)).toBeNull();
     expect(authErrorMessage("rate_limited", LIB_FR)).toMatch(/une minute/);
-    expect(replaceNote(4, LIB_FR)).toBe("Cela remplace les 4 blocs de la semaine 1.");
+    expect(replaceNote(4, LIB_FR)).toBe("Cela remplace les 4 blocs de cette semaine.");
   });
   it("has every English key in French", () => {
     const keys = (o: object, p = ""): string[] =>

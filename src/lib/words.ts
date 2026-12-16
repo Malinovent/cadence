@@ -145,7 +145,7 @@ export const LIB_EN: LibWords = {
   blockAria: { done: "done", and: "and" },
   panel: { untitled: "Untitled", buffer: "Buffer", nextWeek: "next week", backFrom: (d) => `back from ${d}` },
   welcome: {
-    replaces: (n) => `It replaces the ${n === 1 ? "block" : `${n} blocks`} in Week 1.`,
+    replaces: (n) => `It replaces the ${n === 1 ? "block" : `${n} blocks`} in this week.`,
   },
   starters: {
     added: (list) => `Adds ${list} to your areas.`,

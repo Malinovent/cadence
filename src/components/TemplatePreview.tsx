@@ -32,9 +32,9 @@ export default function TemplatePreview({
   phone = false,
 }: {
   title: string;
-  /** "Into Week 1" / "Into Wednesday, Week 1" */
+  /** "Into this week" / "Into Wednesday, this week" */
   where: string;
-  /** "Replaces the 9 blocks in Week 1. You can undo." */
+  /** "Replaces the 9 blocks in this week. You can undo." */
   replaces: string;
   preview: Preview;
   addedNote: string | null;

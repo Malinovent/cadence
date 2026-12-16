@@ -12,7 +12,7 @@ describe("export", () => {
       app: "cadence",
       schemaVersion: 2,
       exportedAt: "2026-03-04T05:06:07.000Z",
-      data: { cats: data.cats, weeks: data.weeks, templates: data.templates, history: data.history, streaks: data.streaks, tasks: data.tasks },
+      data: { cats: data.cats, weeks: data.weeks, templates: data.templates, history: data.history, streaks: data.streaks, tasks: data.tasks, calendar: data.calendar },
     });
     expect("schemaVersion" in env.data).toBe(false);
   });

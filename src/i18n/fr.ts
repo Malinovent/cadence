@@ -36,7 +36,27 @@ export const fr: Messages = {
     ok: "D'accord",
   },
   week: {
-    names: ["Semaine 1", "Semaine 2"],
+    names: ["Cette semaine", "Semaine prochaine"],
+    lastWeek: "Semaine dernière",
+    weeksAgo: (n) => `Il y a ${n} semaines`,
+    prev: "Semaine plus tôt",
+    next: "Semaine plus tard",
+    backToThis: "Revenir à cette semaine",
+    pastNote: "Une semaine passée, gardée pour y repenser. On ne peut plus la modifier.",
+    nextEmpty: {
+      title: "La semaine prochaine est vide",
+      body: "Comment voulez-vous la commencer? Rien ne change tant que vous n'avez pas choisi.",
+      copy: "Copier cette semaine",
+      copyBlurb: (range) => `Les mêmes blocs que du ${range}, sans aucun crochet.`,
+      copyBtn: "Copier",
+      copyNone: "Cette semaine n'a pas encore de blocs à copier.",
+      starter: "Partir d'une semaine modèle",
+      starterBlurb: "Chargée au travail, en famille ou de récupération.",
+      starterBtn: "Choisir",
+      blank: "Partir de zéro",
+      blankBlurb: "Placez les blocs vous-même.",
+      blankBtn: "Partir de zéro",
+    },
     showPanel: "◂ Afficher domaines et tâches",
     ticked: (done, total) => `${done} ${total <= 1 ? "bloc coché" : "blocs cochés"} sur ${total} cette semaine`,
   },
@@ -116,8 +136,7 @@ export const fr: Messages = {
     templateName: (n) => `Modèle ${n}`,
     apply: "aperçu",
     starters: "Semaines de départ",
-    applyStarter: (name, week) => `Aperçu de ${name} pour la semaine ${week}`,
-    rollForward: "⟳ Avancer → la semaine prochaine devient la semaine 1",
+    applyStarter: (name, week) => `Aperçu de ${name} pour ${week.toLowerCase()}`,
   },
   slot: {
     addAt: (day, time) => `Ajouter ${day} à ${time}`,
@@ -328,12 +347,12 @@ export const fr: Messages = {
     start: "Commencer la nouvelle semaine",
   },
   preview: {
-    into: (week) => `Dans la ${week.toLowerCase()}`,
+    into: (week) => `Dans ${week.toLowerCase()}`,
     intoDay: (week, day) => `Le ${day.toLowerCase()}, ${week.toLowerCase()}`,
     replacesWeek: (n, week) =>
       n === 0
-        ? `La ${week.toLowerCase()} est vide.`
-        : `Remplace ${n === 1 ? "le bloc" : `les ${n} blocs`} de la ${week.toLowerCase()}. Vous pourrez annuler.`,
+        ? `${week} est vide.`
+        : `Remplace ${n === 1 ? "le bloc" : `les ${n} blocs`} de ${week.toLowerCase()}. Vous pourrez annuler.`,
     replacesDay: (n, day) =>
       n === 0
         ? `Le ${day.toLowerCase()} est vide.`
@@ -344,17 +363,25 @@ export const fr: Messages = {
     days: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
     saveWeek: "Enregistrer la semaine",
     saveDay: "Enregistrer une journée",
-    from: (week) => `De la ${week.toLowerCase()}`,
+    from: (week) => `De ${week.toLowerCase()}`,
     fromDay: (week, day) => `Du ${day.toLowerCase()}, ${week.toLowerCase()}`,
     keeps: "Votre semaine ne change pas.",
     whichWeek: "Semaine",
     save: "Enregistrer",
   },
   phoneView: { label: "Afficher", day: "Jour", week: "Semaine", openDay: (day) => `Ouvrir ${day.toLowerCase()}` },
+  dayList: {
+    label: "Journée en",
+    calendar: "Calendrier",
+    list: "Liste",
+    empty: "Rien de prévu ce jour-là.",
+    now: (left) => `En cours, ${left}`,
+    buffer: "Tampon",
+  },
   undo: {
     replacedDay: (day) => `${day} remplacé.`,
     replaced: (week) => `${week} remplacée.`,
-    rolled: "Semaine avancée.",
+    copied: "Cette semaine copiée dans la semaine prochaine.",
     deleted: "Bloc supprimé.",
     action: "Annuler",
     dismiss: "Fermer",

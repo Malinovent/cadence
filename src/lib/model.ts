@@ -34,6 +34,13 @@ export type Template = { id: string; name: string; blocks: TemplateBlock[]; day?
 export type HistoryEntry = { id: string /* block id */; catId: string; mins: number; date: number /* ms epoch */ };
 export type Streaks = Record<string, { count: number; lastWeek?: number }>;
 export type Weeks = [Block[], Block[]];
+// dated weeks (JP, 2026-12-16): weeks[0] is the calendar week that starts on `weekOf` (a Monday,
+// YYYY-MM-DD, local time), weeks[1] the one after. When a Monday passes, this week moves into
+// `past` (newest first, kept read-only) and next week becomes this week: no Roll forward button.
+// weekOf null = not dated yet (a copy saved before dated weeks): it takes the current Monday.
+export type PastWeek = { start: string; blocks: Block[] };
+export type WeekCalendar = { weekOf: string | null; past: PastWeek[] };
+export const PAST_WEEKS_KEPT = 12;
 // S1.5 (schema 2): one plain task list. `name` is the brief's "title" (kept as `name` so a
 // copy of the app from before S1.5 still reads the list). catId: kept in saved data (an area some
 // tasks got on Nov 4 before tasks became one plain list) but unused; null for new tasks.
@@ -61,6 +68,7 @@ export type CadenceData = {
   history: HistoryEntry[];
   streaks: Streaks;
   tasks: Task[];
+  calendar: WeekCalendar;
 };
 
 type Rec = Record<string, unknown>;
@@ -77,6 +85,7 @@ export const defaultData = (lang: "en" | "fr" = "en"): CadenceData => ({
   history: [],
   streaks: {},
   tasks: [],
+  calendar: { weekOf: null, past: [] },
 });
 
 // ---- migrate older saved data (single catId -> catIds array, add desc) ----
@@ -298,5 +307,28 @@ export const normalizeData = (partial: unknown, lang: "en" | "fr" = "en"): { dat
   for (const b of blockIds.values())
     if (b.sourceTaskId !== undefined && !taskIds.has(b.sourceTaskId)) delete b.sourceTaskId;
 
-  return { data: { schemaVersion: 2, cats, weeks, templates, history, streaks, tasks }, dropped };
+  // dated weeks (a missing key is an older copy, not a drop)
+  const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const calendar: WeekCalendar = { weekOf: null, past: [] };
+  if (piece(raw.calendar, isRec)) {
+    const rc = raw.calendar as Rec;
+    if (isDay(rc.weekOf)) calendar.weekOf = rc.weekOf;
+    for (const pw of arr(rc.past)) {
+      if (calendar.past.length >= PAST_WEEKS_KEPT) break;
+      if (!isRec(pw) || !isDay(pw.start)) {
+        dropped++;
+        continue;
+      }
+      const blocks: Block[] = [];
+      for (const p of migrateList(pw.blocks)) {
+        const b = cleanBlock(p);
+        if (!b) continue; // an area deleted since: that past block simply goes
+        const id = typeof p.id === "string" && p.id ? p.id : uid();
+        blocks.push({ id, ...b, done: p.done === true });
+      }
+      calendar.past.push({ start: pw.start, blocks });
+    }
+  }
+
+  return { data: { schemaVersion: 2, cats, weeks, templates, history, streaks, tasks, calendar }, dropped };
 };

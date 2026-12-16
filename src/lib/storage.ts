@@ -1,7 +1,7 @@
 import { normalizeData, type CadenceData } from "./model";
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem">;
-export type DataKey = "cats" | "weeks" | "templates" | "history" | "streaks" | "tasks";
+export type DataKey = "cats" | "weeks" | "templates" | "history" | "streaks" | "tasks" | "calendar";
 
 export const STORAGE_KEYS = {
   cats: "cadence:cats",
@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   history: "cadence:history",
   streaks: "cadence:streaks",
   tasks: "cadence:tasks",
+  calendar: "cadence:calendar",
 } as const satisfies Record<DataKey, string>;
 
 export type StorageKey = (typeof STORAGE_KEYS)[DataKey];

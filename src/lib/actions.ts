@@ -203,6 +203,19 @@ export const applyTemplate = (data: CadenceData, week: WeekIndex, templateId: st
   return releaseRemoved(data, withWeek(data, week, blocks)); // S1.5: the replaced blocks' tasks go back
 };
 
+// Next week starts with a choice (JP, 2026-12-16): "Copy this week" puts this week's blocks in
+// next week, as fresh copies with every tick cleared (tasks stay where they are).
+export const copyThisWeek = (data: CadenceData, deps: Deps = {}): CadenceData => {
+  if (data.weeks[0].length === 0) return data;
+  const makeId = deps.uid ?? defaultUid;
+  const blocks = data.weeks[0].map((b) => {
+    const { sourceTaskId: _drop, ...rest } = b;
+    void _drop;
+    return { ...rest, id: makeId(), done: false };
+  });
+  return releaseRemoved(data, withWeek(data, 1, blocks));
+};
+
 // Day templates (JP, 2026-11-08): one day of a week, saved to be used on any day.
 export const saveDayTemplate = (
   data: CadenceData,

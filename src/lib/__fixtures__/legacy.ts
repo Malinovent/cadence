@@ -71,4 +71,5 @@ export const legacyNormalized = {
   ],
   streaks: { exercise: { count: 2 }, work: { count: 0 }, learn: { count: 1, lastWeek: 45 } },
   tasks: [],
+  calendar: { weekOf: null, past: [] }, // dated weeks (2026-12-16): undated until the app opens
 };

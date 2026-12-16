@@ -294,7 +294,7 @@ export default function WeekGrid({
 }
 
 // phone: Mon-Sun strip in place of the head row; a dot marks days with blocks this week
-function DayStrip({ day, setDay, hasBlocks }: { day: number; setDay: (d: number) => void; hasBlocks: boolean[] }) {
+export function DayStrip({ day, setDay, hasBlocks }: { day: number; setDay: (d: number) => void; hasBlocks: boolean[] }) {
   const { m } = useI18n();
   return (
     <div style={S.dayStrip}>

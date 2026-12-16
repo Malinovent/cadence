@@ -18,7 +18,7 @@ const block = (over: Record<string, unknown> = {}) => ({
 describe("defaultData", () => {
   it("returns fresh defaults", () => {
     const d = defaultData();
-    expect(d).toEqual({ schemaVersion: 2, cats: DEFAULT_CATEGORIES, weeks: [[], []], templates: [], history: [], streaks: {}, tasks: [] });
+    expect(d).toEqual({ schemaVersion: 2, cats: DEFAULT_CATEGORIES, weeks: [[], []], templates: [], history: [], streaks: {}, tasks: [], calendar: { weekOf: null, past: [] } });
     d.cats[0].name = "changed";
     expect(DEFAULT_CATEGORIES[0].name).toBe("Rest");
   });

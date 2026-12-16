@@ -15,11 +15,10 @@ type Props = {
   /** "＋ Save this week" / "＋ Save a day": a popup shows what's saved, its name and (a day) which day */
   onSaveWeek: () => void;
   onSaveDay: () => void;
-  onAdvance: () => void;
 };
 
 /**
- * S1.4: below the grid, templates and roll forward. Templates (JP, 2026-11-08): "＋ Save this week"
+ * S1.4: below the grid, templates (Roll forward went with dated weeks, JP 2026-12-16). Templates (JP, 2026-11-08): "＋ Save this week"
  * with the week templates under it, "＋ Save a day" with the day templates under it, then the
  * starter weeks. Saving and using both open a preview first.
  */
@@ -32,7 +31,6 @@ export default function WeekFooter({
   onApplyDay,
   onSaveWeek,
   onSaveDay,
-  onAdvance,
 }: Props) {
   const { m } = useI18n();
   // nothing to save only when both weeks are empty: the popup can save from either (JP, 2026-11-08)
@@ -79,15 +77,12 @@ export default function WeekFooter({
         {weekTemplates.length + dayTemplates.length === 0 && <div style={S.tplEmpty}>{m.footer.noTemplates}</div>}
       </div>
       <StarterWeeks data={data} week={week} onApply={onApplyStarter} />
-      <button onClick={onAdvance} style={{ ...S.advanceBtn, ...S.weekFooterAdvance }}>
-        {m.footer.rollForward}
-      </button>
     </div>
   );
 }
 
 /** S1.8: three built-in starter weeks; applying one replaces the week and adds missing areas. */
-function StarterWeeks({ data, week, onApply }: { data: CadenceData; week: WeekIndex; onApply: (id: string) => void }) {
+export function StarterWeeks({ data, week, onApply }: { data: CadenceData; week: WeekIndex; onApply: (id: string) => void }) {
   const { m } = useI18n();
   return (
     <div data-coach="starters" style={{ ...S.tplSection, ...S.weekFooterTpl }}>
@@ -108,7 +103,7 @@ function StarterWeeks({ data, week, onApply }: { data: CadenceData; week: WeekIn
             <button
               onClick={() => onApply(st.id)}
               style={S.tplApply}
-              aria-label={m.footer.applyStarter(text.name, week + 1)}
+              aria-label={m.footer.applyStarter(text.name, m.week.names[week])}
             >
               {m.footer.apply}
             </button>

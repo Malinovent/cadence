@@ -37,7 +37,7 @@
 - `src/lib/blend.ts` — `blendGradient`: the colour blend of a block in several areas (calendar and previews)
 - `src/lib/placement.ts` — `freeGaps`, `resolvePlacement`, `resizeBlock`
 - `src/lib/model.ts` — data types (incl. `Task`), `defaultData`, migrations, `normalizeData`
-- `src/lib/storage.ts` — localStorage load/save of the five legacy `cadence:*` keys plus `cadence:tasks`; pre-migration copies (`PREMIGRATION_KEYS`, `cadence:backup:before-guardrails`)
+- `src/lib/storage.ts` — localStorage load/save of the five legacy `cadence:*` keys plus `cadence:tasks` and `cadence:calendar` (dated weeks: `weekOf` and up to 12 read-only past weeks); pre-migration copies (`PREMIGRATION_KEYS`, `cadence:backup:before-guardrails`)
 - `src/lib/meta.ts` — `cadence:meta` sync bookkeeping (`updatedAt`, `syncedAt`, `userId`): load/save, defaults, `isDirty`, `nextEditTime`
 - `src/lib/syncLogic.ts` — pure sync decisions: `decideAfterPull`, `decideAfterPush`, `isEmptyData`, `contentEqual` / `jsonEqual` (key-order-insensitive), `winningUpdatedAt`
 - `src/lib/transfer.ts` — export envelope/filename, `parseImport`
@@ -45,7 +45,8 @@
 - `src/lib/signInGate.ts` — when the app opens on the sign-in page (`shouldShowSignIn`)
 - `src/lib/syncUi.ts` — sync UI wording: header status label + dot colour, Settings status sentence, auth error messages, email and password (8+) checks, `isRemoteApply` (data changed by a server copy)
 - `src/lib/download.ts` — browser-only `downloadText` (Blob + object URL + `<a download>`)
-- `src/lib/actions.ts` — pure state transitions on `CadenceData` (blocks, templates, categories, tasks)
+- `src/lib/actions.ts` — pure state transitions on `CadenceData` (blocks, templates, categories, tasks, `copyThisWeek`)
+- `src/lib/weekDates.ts` — dated weeks: Monday of a date, "Dec 14 to 20" ranges (EN/FR), `catchUpWeeks` (a passed Monday moves this week into `calendar.past` and next week up, as Roll forward did)
 - `src/lib/stats.ts` — derived numbers: `weekBalance` (S1.2), `quotaStatus`, `completion`, `statsByCat`, `maxHours`, hour→minute conversions
 - `src/lib/gesture.ts` — pure gesture maths for the interaction engine: thresholds, y→slot start (row height as a parameter), `hitTest` on measured rects, autoscroll speed, touch grip sizing, `resolveDrop` / `dropPreview`, `withAlpha`
 - `src/lib/guardrail.ts` — S1.2 guardrails: `Limit` type, `parseLimit`, `floorFromTarget`, `legacyTarget`, `changeKind`, `balance`, wording (`fmtH`, `limitLabel`, `balanceLabel`, `balanceNote`), `barGeometry`
@@ -124,8 +125,10 @@
 - `src/components/QuestToast.tsx` — a step done away from the checklist: the toast at the top (check, strike, five squares, Next · Show me)
 - `src/components/QuestFinale.tsx` — five of five: the finale card with rising squares and "Start planning"
 - `src/components/TaskList.tsx` — the one task list in the panel / phone Tasks tab: "＋ Add a task" first (44 px; new tasks land on top), draggable rows (onto a block), tick, block colour dots + where it is, dismiss, done this week
-- `src/components/WeekBar.tsx` — above the grid: Week 1 / Week 2 switch, compact balanced weeks card, "Show areas and tasks" when the panel is hidden
-- `src/components/WeekFooter.tsx` — below the grid: templates, save current week, starter weeks (S1.8), roll forward
+- `src/components/WeekBar.tsx` — above the grid: ‹ This week / Dec 14 to 20 › with arrows back into past weeks and ahead to next week, "Back to this week", compact balanced weeks card, "Show areas and tasks" when the panel is hidden
+- `src/components/WeekFooter.tsx` — below the grid: templates, save current week, starter weeks (S1.8, `StarterWeeks` also used by the next-week card)
+- `src/components/NextWeekStart.tsx` — next week while empty: copy this week, start from a starter week, or start blank (Dec 2026, in place of Roll forward)
+- `src/components/DayList.tsx` — the phone's day as a list (Calendar | List), one row per block with time, range, "Now, 38m left" and its tick
 - `src/components/WeekGrid.tsx` — day grid (`rowH` and `days` props; `phone` prop: Mon–Sun day strip instead of the head row, 52px time column, swipe to change day), drop preview / tag highlight, current-time line and clock tag, tap-to-place, block taps and right-click
 - `src/components/Block.tsx` — one placed block (states, gradient ring, round done tick, done tint, Now ring + minutes left, press/lift/tag-target looks, mouse edge handles, touch grips)
 - `src/components/BlockEditor.tsx` — inline title/description/tags editor (desktop, tablet), tasks to add or take out; touch-only day chips and delete; the title takes the cursor only with a mouse
@@ -147,7 +150,7 @@
 - `src/lib/templatePreview.ts` — what a template, starter or day template would do (`previewChange`), and the miniature's hours
 - `src/components/MiniCal.tsx` — a week or a day in miniature (the template preview)
 - `src/components/TemplatePreview.tsx` — the card shown before a template is used
-- `src/state/phoneViewPrefs.ts` — the phone shows Day or Week (`cadence:ui:phoneView`)
+- `src/state/phoneViewPrefs.ts` — the phone shows Day or Week (`cadence:ui:phoneView`), the day as Calendar or List (`cadence:ui:dayAs`), and "Start blank" picked for next week (`cadence:ui:blankWeek`)
 - `src/components/SetRow.tsx` — one Settings row: name and short hint on the left, the control on the right
 - `src/components/AreaRows.tsx` — one short row per area (name, hours, target, ✓), for the week review and Stats → Last week
 - `src/components/WeekReview.tsx` — the card after roll forward: the week's lines, a fanfare and rising squares when balanced
