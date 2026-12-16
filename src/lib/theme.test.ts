@@ -21,9 +21,9 @@ describe("themes", () => {
     expect(resolveTheme("device", false)).toBe("paper");
     expect(resolveTheme("contrast", true)).toBe("contrast");
   });
-  it("keep paper exactly as it was", () => {
-    expect(PALETTES.paper.ink).toBe("#2b2622");
-    expect(PALETTES.paper.paper).toBe("#f4ede1");
+  it("paper is the wireframes' cream and ink (Dec 2026)", () => {
+    expect(PALETTES.paper.ink).toBe("#2a2622");
+    expect(PALETTES.paper.paper).toBe("#f3ede2");
   });
   it("read clearly: text at least 4.5:1 on every surface, 7:1 for ink in high contrast", () => {
     for (const [name, p] of Object.entries(PALETTES)) {
@@ -41,6 +41,6 @@ describe("themes", () => {
     }
   });
   it("write CSS variables", () => {
-    expect(paletteVars(PALETTES.paper)).toContain("--c-ink: #2b2622;");
+    expect(paletteVars(PALETTES.paper)).toContain("--c-ink: #2a2622;");
   });
 });

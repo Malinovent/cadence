@@ -11,7 +11,17 @@ export const SNAP_THRESHOLD = 25; // minutes — within this, snap to a neighbor
 // the default areas a new person starts with; names in their language (S1.9), same ids.
 // JP (2026-11-09): they tell the pitch, protect your rest from your work week: floors for rest and
 // people, a ceiling for work, a little movement. Same numbers as the purpose page's picture.
+// Colours muted (wireframes, Dec 2026): rest plum, people sage, work slate, exercise rust-red.
 export const DEFAULT_CATEGORIES: readonly Category[] = [
+  { id: "rest", name: "Rest", color: "#7A5590", targetMins: 600, blockMins: 60, limit: { kind: "floor", min: 600 } },
+  { id: "people", name: "People", color: "#4E6E4B", targetMins: 240, blockMins: 90, limit: { kind: "floor", min: 240 } },
+  { id: "work", name: "Work", color: "#4A6489", targetMins: 0, blockMins: 180, limit: { kind: "ceiling", max: 2400 } },
+  { id: "exercise", name: "Exercise", color: "#A65535", targetMins: 150, blockMins: 60, limit: { kind: "floor", min: 150 } },
+];
+
+// The same defaults with the colours they had from 2026-11-09 to the Dec 2026 redesign; people who
+// still have them untouched count as untouched defaults.
+export const PREV_DEFAULT_CATEGORIES: readonly Category[] = [
   { id: "rest", name: "Rest", color: "#9B4DCA", targetMins: 600, blockMins: 60, limit: { kind: "floor", min: 600 } },
   { id: "people", name: "People", color: "#0CA678", targetMins: 240, blockMins: 90, limit: { kind: "floor", min: 240 } },
   { id: "work", name: "Work", color: "#3C6FE8", targetMins: 0, blockMins: 180, limit: { kind: "ceiling", max: 2400 } },
@@ -34,7 +44,8 @@ export const BUFFER_MINS = 30;
 export const BUFFER_COLOR = "#9a8d7d";
 
 // colours handed out (in order, cycling) to new categories
-export const PALETTE = ["#E8643C", "#3C6FE8", "#1FA98A", "#C9A227", "#9B4DCA", "#D6336C", "#0CA678"] as const;
+// muted (wireframes, Dec 2026): read as calm next to the cream paper, never neon
+export const PALETTE = ["#A65535", "#4A6489", "#3F7A6E", "#9A7B2E", "#7A5590", "#A3486A", "#4E6E4B"] as const;
 
 // S1.9: French (Canada) names of the default areas, same ids, colours and guardrails
 const DEFAULT_NAMES_FR: Record<string, string> = {
@@ -48,11 +59,14 @@ const DEFAULT_NAMES_FR: Record<string, string> = {
 const named = (cats: readonly Category[], lang: "en" | "fr"): Category[] =>
   cats.map((c) => ({ ...c, ...(lang === "fr" ? { name: DEFAULT_NAMES_FR[c.id] ?? c.name } : {}) }));
 export const defaultCategories = (lang: "en" | "fr" = "en"): Category[] => named(DEFAULT_CATEGORIES, lang);
+export const prevDefaultCategories = (lang: "en" | "fr" = "en"): Category[] => named(PREV_DEFAULT_CATEGORIES, lang);
 export const legacyDefaultCategories = (lang: "en" | "fr" = "en"): Category[] => named(LEGACY_DEFAULT_CATEGORIES, lang);
 /** Every untouched default set: today's and the old one, in each language. */
 export const allDefaultSets = (): Category[][] => [
   defaultCategories("en"),
   defaultCategories("fr"),
+  prevDefaultCategories("en"),
+  prevDefaultCategories("fr"),
   legacyDefaultCategories("en"),
   legacyDefaultCategories("fr"),
 ];

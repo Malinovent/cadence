@@ -4,6 +4,10 @@ import { PALETTES, paletteVars } from "./lib/theme";
 // ============================================================
 //  STYLES — warm paper / editorial aesthetic (ported verbatim from legacy)
 // ============================================================
+// Type (wireframes, Dec 2026): Atkinson Hyperlegible for reading, Fraunces for names and headings.
+// No monospace and no all-caps labels any more.
+export const BODY = "'Atkinson Hyperlegible', system-ui, sans-serif";
+export const HEAD = "'Fraunces Variable', 'Fraunces', Georgia, serif";
 export const FONT_IMPORT = `
 :root { ${paletteVars(PALETTES.paper)} color-scheme: light; }
 [data-theme="night"] { ${paletteVars(PALETTES.night)} color-scheme: dark; }
@@ -69,10 +73,12 @@ html, body { touch-action: manipulation; }
 }
 /* keyboard focus (a11y, 2026-11-20): visible only when focus came from the keyboard, so nothing
    changes for mouse and touch */
+h1, h2, h3 { font-family: ${HEAD}; }
 :focus-visible { outline: 2px solid var(--c-ink); outline-offset: 1px; }
 `;
 // the app's look comes from CSS variables (Settings → Look, JP 2026-11-08): src/lib/theme.ts holds
 // the palettes; paper is the default and unchanged
+export const rust = "var(--c-rust)";
 export const ink = "var(--c-ink)";
 export const paper = "var(--c-paper)";
 export const paper2 = "var(--c-paper2)";
@@ -86,13 +92,11 @@ export const doneGreen = "var(--c-done)";
 export const nowRing = `0 0 0 2px ${ink}`;
 export const S = {
   root: {
-    fontFamily: "'Fraunces Variable', 'Fraunces', Georgia, serif",
+    fontFamily: BODY,
     background: paper,
     color: ink,
     minHeight: "100%",
     padding: "max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left))",
-    backgroundImage: "radial-gradient(var(--c-dots) 0.5px, transparent 0.5px)",
-    backgroundSize: "14px 14px"
   },
   header: {
     display: "flex",
@@ -105,17 +109,17 @@ export const S = {
     gap: 12
   },
   logo: {
-    fontSize: 40,
-    fontWeight: 900,
+    fontFamily: HEAD,
+    fontSize: 34,
+    fontWeight: 700,
     margin: 0,
     letterSpacing: "-0.02em",
     lineHeight: 1
   },
   tagline: {
     margin: "4px 0 0",
-    fontStyle: "italic",
     color: "var(--c-muted)",
-    fontSize: 14
+    fontSize: 15
   },
   nav: {
     display: "flex",
@@ -123,10 +127,8 @@ export const S = {
     flexWrap: "wrap"
   },
   navBtn: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: "0.08em",
     padding: "8px 14px",
     border: `1.5px solid ${ink}`,
     background: "transparent",
@@ -155,6 +157,7 @@ export const S = {
     gap: 8
   },
   logoPhone: {
+    fontFamily: HEAD,
     fontSize: 24
   },
   navPhone: {
@@ -167,7 +170,6 @@ export const S = {
     minHeight: 40,
     padding: "6px 2px",
     fontSize: 11,
-    letterSpacing: "0.04em",
     textAlign: "center",
     whiteSpace: "nowrap",
     overflow: "hidden",
@@ -188,11 +190,9 @@ export const S = {
     border: "none",
     background: "transparent",
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     color: "var(--c-faint)",
-    textTransform: "uppercase",
-    letterSpacing: "0.08em"
   },
   syncDot: {
     width: 6,
@@ -232,7 +232,7 @@ export const S = {
     lineHeight: 1.35
   },
   starterNote: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     color: "var(--c-muted)"
   },
@@ -260,7 +260,7 @@ export const S = {
     fontWeight: 700
   },
   welcomeNote: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     color: "var(--c-muted)"
   },
@@ -347,10 +347,8 @@ export const S = {
     color: paper
   },
   panelLabel: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: "var(--c-faint)",
     marginTop: 4
   },
@@ -371,7 +369,7 @@ export const S = {
     fontSize: 14
   },
   trayMins: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     opacity: 0.85
   },
@@ -408,7 +406,7 @@ export const S = {
     transition: "width 0.3s"
   },
   quotaCount: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     width: 70,
     textAlign: "right",
@@ -422,13 +420,14 @@ export const S = {
     textAlign: "center"
   },
   completionPct: {
+    fontFamily: HEAD,
     fontSize: 38,
     fontWeight: 900,
     lineHeight: 1
   },
   completionLabel: {
     fontSize: 11,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     opacity: 0.8,
     marginTop: 4
   },
@@ -443,6 +442,7 @@ export const S = {
     gap: 14
   },
   seasonNum: {
+    fontFamily: HEAD,
     fontSize: 44,
     fontWeight: 900,
     lineHeight: 1,
@@ -466,22 +466,20 @@ export const S = {
     boxSizing: "border-box"
   },
   seasonLegend: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
     opacity: 0.8
   },
   tplSection: {
     display: "flex",
     flexDirection: "column",
     gap: 6,
-    borderTop: `1px dashed ${line}`,
+    borderTop: `1px solid ${line}`,
     paddingTop: 12
   },
   tplSave: {
     padding: "8px",
-    border: `1.5px dashed ${ink}`,
+    border: `1.5px solid ${ink}`,
     background: "transparent",
     cursor: "pointer",
     borderRadius: 3,
@@ -541,7 +539,7 @@ export const S = {
     color: paper,
     borderRadius: 2,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace"
+    fontFamily: BODY
   },
   tplDel: {
     border: "none",
@@ -620,7 +618,7 @@ export const S = {
     borderRight: `1px solid ${line}`
   },
   timeLabel: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     color: "var(--c-faint)",
     padding: "2px 4px",
@@ -667,7 +665,7 @@ export const S = {
     position: "absolute",
     left: 3,
     right: 3,
-    border: `1.5px dashed ${ink}`,
+    border: `1.5px solid ${ink}`,
     borderRadius: 4,
     pointerEvents: "none",
     zIndex: 4
@@ -722,17 +720,15 @@ export const S = {
     flexShrink: 0
   },
   placedDur: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     fontWeight: 500
   },
   // S1.2 buffer blocks: "BUFFER" in the mono label style
   bufferName: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontWeight: 500,
     fontSize: 10,
-    letterSpacing: "0.1em",
-    textTransform: "uppercase",
     color: "var(--c-muted)"
   },
   placedName: {
@@ -761,7 +757,7 @@ export const S = {
     WebkitBoxOrient: "vertical"
   },
   placedTime: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     marginTop: 2
   },
@@ -810,7 +806,7 @@ export const S = {
     gap: 3
   },
   chip: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     padding: "2px 5px",
     borderRadius: 10,
@@ -823,14 +819,12 @@ export const S = {
     display: "flex",
     flexDirection: "column",
     gap: 3,
-    borderTop: `1px dashed ${line}`,
+    borderTop: `1px solid ${line}`,
     paddingTop: 5
   },
   editTasksLabel: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
     color: "var(--c-muted)"
   },
   editTaskList: {
@@ -862,13 +856,13 @@ export const S = {
     borderColor: ink
   },
   editTaskElsewhere: {
-    borderStyle: "dashed",
+    borderStyle: "solid",
     background: "transparent",
     color: "var(--c-muted)"
   },
   editTaskWhere: {
     flexShrink: 0,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     color: "var(--c-muted)",
     whiteSpace: "nowrap"
@@ -886,7 +880,7 @@ export const S = {
   },
   editDone: {
     alignSelf: "flex-end",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     padding: "3px 10px",
     border: "none",
@@ -916,11 +910,9 @@ export const S = {
   },
   // the block happening now ("Now · 38 min left", ring = nowRing below) and the current-time line
   nowBadge: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     fontWeight: 500,
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
     color: ink,
     display: "flex",
     alignItems: "center",
@@ -948,7 +940,7 @@ export const S = {
     position: "absolute",
     right: 2,
     transform: "translateY(-50%)",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     background: ink,
     color: paper,
@@ -970,6 +962,7 @@ export const S = {
   },
   // a page's title, the same size and weight as every section heading (consistency pass, 2026-11-08)
   statsTitle: {
+    fontFamily: HEAD,
     fontSize: 20,
     fontWeight: 900,
     margin: 0
@@ -992,13 +985,14 @@ export const S = {
     fontSize: 22
   },
   streakNum: {
+    fontFamily: HEAD,
     fontSize: 30,
     fontWeight: 900,
     lineHeight: 1
   },
   streakName: {
     fontSize: 11,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     color: "var(--c-faint)",
     marginTop: 2
   },
@@ -1011,7 +1005,7 @@ export const S = {
   },
   barVal: {
     color: "#fff",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
     fontWeight: 500
   },
@@ -1019,7 +1013,7 @@ export const S = {
     width: 90,
     fontSize: 12,
     color: "var(--c-faint)",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     flexShrink: 0
   },
   // Undo after a week is replaced, above the phone dock
@@ -1090,7 +1084,7 @@ export const S = {
   volumeValue: {
     minWidth: 40,
     textAlign: "right",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 13
   },
   // Settings → Your day: two big, plain selects
@@ -1100,10 +1094,8 @@ export const S = {
     gap: 4
   },
   dayFieldLabel: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
     color: "var(--c-muted)"
   },
   daySelect: {
@@ -1114,12 +1106,12 @@ export const S = {
     borderRadius: 6,
     background: "var(--c-field)",
     color: ink,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 14
   },
   helpTitle: {
     margin: "0 0 4px",
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontWeight: 700,
     fontSize: 17
   },
@@ -1138,7 +1130,7 @@ export const S = {
     gap: 12
   },
   crashDetails: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
     color: "var(--c-muted)"
   },
@@ -1196,7 +1188,7 @@ export const S = {
     flexDirection: "column",
     marginTop: 4,
     paddingTop: 14,
-    borderTop: `1px dashed ${line}`
+    borderTop: `1px solid ${line}`
   },
   onboardTop: {
     display: "flex",
@@ -1217,9 +1209,8 @@ export const S = {
     background: "transparent",
     color: ink,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    letterSpacing: "0.08em"
   },
   onboardLangOn: {
     background: ink,
@@ -1227,7 +1218,7 @@ export const S = {
   },
   onboardTitle: {
     margin: 0,
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontWeight: 900,
     fontSize: 28,
     lineHeight: 1.1
@@ -1248,7 +1239,7 @@ export const S = {
     margin: "4px -4px -4px",
     padding: "10px 4px 4px",
     background: paper,
-    borderTop: `1px dashed ${line}`
+    borderTop: `1px solid ${line}`
   },
   onboardPrimary: {
     marginLeft: "auto",
@@ -1345,7 +1336,7 @@ export const S = {
   },
   countStatus: {
     marginLeft: "auto",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     lineHeight: "16px",
     whiteSpace: "nowrap",
@@ -1361,7 +1352,7 @@ export const S = {
   // "under": needs more. An outlined ink tag, the softer warning
   countUnder: {
     color: ink,
-    border: `1px dashed ${ink}`,
+    border: `1px solid ${ink}`,
     padding: "0 6px"
   },
   // "over": past what it allows. A solid ink tag, the stronger warning
@@ -1408,7 +1399,7 @@ export const S = {
     minWidth: 0
   },
   introDayName: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     color: "var(--c-muted)",
     textAlign: "center"
@@ -1432,7 +1423,7 @@ export const S = {
     border: `1px solid ${ink}`,
     borderRadius: 999,
     background: "var(--c-card)",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11
   },
   introPromise: {
@@ -1537,7 +1528,7 @@ export const S = {
     whiteSpace: "nowrap"
   },
   checkProgress: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     color: "var(--c-muted)",
     whiteSpace: "nowrap"
@@ -1604,7 +1595,7 @@ export const S = {
     background: "transparent",
     color: ink,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     textDecoration: "underline"
   },
@@ -1622,11 +1613,9 @@ export const S = {
     verticalAlign: "middle",
     border: `1.5px solid ${ink}`,
     borderRadius: 999,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     fontWeight: 500,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
     color: ink,
     background: "var(--c-card)"
   },
@@ -1667,7 +1656,7 @@ export const S = {
   resetRow: {
     marginTop: 28,
     paddingTop: 18,
-    borderTop: `1px dashed ${line}`,
+    borderTop: `1px solid ${line}`,
     display: "flex",
     alignItems: "center",
     gap: 10,
@@ -1680,10 +1669,8 @@ export const S = {
     color: "var(--c-danger)",
     borderRadius: 3,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: "0.06em"
   },
   // every "are you sure?": the message plain, the action filled in ink, "Keep …" outlined
   resetWarn: {
@@ -1725,14 +1712,13 @@ export const S = {
     display: "flex",
     flexDirection: "column",
     fontSize: 10,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     color: "var(--c-faint)",
-    textTransform: "uppercase",
     gap: 2
   },
   catNum: {
     width: 64,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 14,
     border: `1.5px solid ${line}`,
     borderRadius: 3,
@@ -1795,10 +1781,8 @@ export const S = {
   },
   // "hide" / "show" in a card's head, like the areas panel's
   toggleMono: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: "var(--c-faint)"
   },
   // the Areas tab: a list, one area open to change (JP, 2026-11-08)
@@ -1815,7 +1799,7 @@ export const S = {
     fontSize: 16
   },
   areaGoal: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11.5,
     lineHeight: 1.5,
     color: "var(--c-muted)",
@@ -1860,13 +1844,11 @@ export const S = {
     gap: 16,
     padding: "6px 14px 16px",
     background: "var(--c-field)",
-    borderTop: `1px dashed ${line}`
+    borderTop: `1px solid ${line}`
   },
   areaLabel: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
     color: "var(--c-muted)",
     marginBottom: 5
   },
@@ -1910,7 +1892,7 @@ export const S = {
     placeItems: "center",
     borderLeft: `1px solid ${line}`,
     borderRight: `1px solid ${line}`,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 14,
     fontWeight: 600
   },
@@ -1951,7 +1933,7 @@ export const S = {
   catAdd: {
     marginTop: 16,
     padding: "10px 18px",
-    border: `1.5px dashed ${ink}`,
+    border: `1.5px solid ${ink}`,
     background: "transparent",
     cursor: "pointer",
     borderRadius: 4,
@@ -1974,10 +1956,8 @@ export const S = {
     minWidth: 0
   },
   panelHead: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: "var(--c-faint)",
     marginTop: 4,
     display: "flex",
@@ -2011,7 +1991,7 @@ export const S = {
     display: "flex",
     flexDirection: "column",
     gap: 6,
-    borderTop: `1px dashed ${line}`,
+    borderTop: `1px solid ${line}`,
     paddingTop: 12
   },
   // "＋ Add a task": first in the list, full width, 44px (JP, 2026-11-07)
@@ -2022,7 +2002,7 @@ export const S = {
     width: "100%",
     minHeight: 44,
     padding: "8px 12px",
-    border: `1.5px dashed ${ink}`,
+    border: `1.5px solid ${ink}`,
     borderRadius: 8,
     background: "transparent",
     color: ink,
@@ -2057,7 +2037,7 @@ export const S = {
     background: ink,
     color: paper,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 13
   },
   panelTaskList: {
@@ -2106,10 +2086,8 @@ export const S = {
     border: "none",
     background: "transparent",
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: "var(--c-faint)"
   },
   seasonCardCompact: {
@@ -2117,6 +2095,7 @@ export const S = {
     height: "100%"
   },
   seasonNumCompact: {
+    fontFamily: HEAD,
     fontSize: 32
   },
   weekFooter: {
@@ -2153,10 +2132,8 @@ export const S = {
     border: "none",
     background: "transparent",
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: ink,
     textAlign: "center"
   },
@@ -2195,10 +2172,8 @@ export const S = {
     border: "none",
     background: "transparent",
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: "var(--c-faint)"
   },
   dockBody: {
@@ -2282,10 +2257,8 @@ export const S = {
     display: "flex",
     alignItems: "center",
     gap: 8,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: "0.1em",
     color: "var(--c-muted)"
   },
   // the tapped slot, outlined while the window is open
@@ -2321,7 +2294,7 @@ export const S = {
     verticalAlign: "0px"
   },
   panelTaskNote: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     color: "var(--c-muted)"
   },
@@ -2459,7 +2432,7 @@ export const S = {
     gap: 4
   },
   questLabel: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     color: "var(--c-muted)"
   },
@@ -2515,7 +2488,7 @@ export const S = {
     background: "transparent",
     color: ink,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
     textDecoration: "underline"
   },
@@ -2602,7 +2575,7 @@ export const S = {
   },
   finaleTitle: {
     margin: 0,
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontWeight: 800,
     fontSize: 24,
     letterSpacing: "-0.01em"
@@ -2706,7 +2679,7 @@ export const S = {
     outlineOffset: 2
   },
   seasonMonth: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 9,
     lineHeight: "10px",
     height: 10,
@@ -2734,7 +2707,7 @@ export const S = {
     cursor: "pointer"
   },
   weekWhen: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     color: "var(--c-muted)",
     textAlign: "center"
@@ -2777,14 +2750,14 @@ export const S = {
   weekRowNote: {
     gridColumn: 3,
     justifySelf: "end",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10.5,
     color: "var(--c-muted)",
     whiteSpace: "nowrap"
   },
   weekRowGoal: {
     gridColumn: "1 / 3",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10.5,
     color: "var(--c-muted)"
   },
@@ -2812,11 +2785,11 @@ export const S = {
     position: "absolute",
     left: 0,
     right: 0,
-    borderTop: `1.5px dashed ${ink}`,
+    borderTop: `1.5px solid ${ink}`,
     opacity: 0.7
   },
   trendKept: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10.5,
     lineHeight: 1.3,
     textAlign: "right",
@@ -2841,14 +2814,14 @@ export const S = {
     flexDirection: "column",
     alignItems: "flex-end",
     gap: 2,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11.5,
     lineHeight: 1.3,
     whiteSpace: "nowrap"
   },
   // before anything is ticked
   statsEmpty: {
-    border: `1px dashed ${line}`,
+    border: `1px solid ${line}`,
     borderRadius: 6,
     padding: "16px 16px 18px",
     marginBottom: 28
@@ -2860,7 +2833,7 @@ export const S = {
   },
   statsSubtitle: {
     margin: "0 0 10px",
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontWeight: 900,
     fontSize: 20
   },
@@ -2932,7 +2905,7 @@ export const S = {
   miniHour: {
     position: "absolute",
     right: 2,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
     color: "var(--c-muted)"
   },
@@ -2949,7 +2922,7 @@ export const S = {
   },
   previewTitle: {
     margin: 0,
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontWeight: 800,
     fontSize: 22
   },
@@ -3047,7 +3020,7 @@ export const S = {
   },
   setGroupTitle: {
     margin: "0 0 8px",
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontWeight: 900,
     fontSize: 20
   },
@@ -3102,7 +3075,7 @@ export const S = {
     color: "var(--c-muted)"
   },
   setValue: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 13,
     color: "var(--c-muted)"
   },
@@ -3114,7 +3087,7 @@ export const S = {
     borderRadius: 6,
     background: "var(--c-field)",
     color: ink,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 14
   },
   setSeg: {
@@ -3161,7 +3134,7 @@ export const S = {
     background: "var(--c-card)",
     color: ink,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace"
+    fontFamily: BODY
   },
   iconPickOn: {
     border: `2px solid ${ink}`
@@ -3169,7 +3142,7 @@ export const S = {
   // the week review: one short row per area
   reviewTicked: {
     margin: 0,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
     color: "var(--c-muted)"
   },
@@ -3183,11 +3156,11 @@ export const S = {
   },
   reviewHours: {
     textAlign: "right",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontWeight: 500
   },
   reviewLimit: {
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 11,
     color: "var(--c-muted)"
   },
@@ -3238,7 +3211,7 @@ export const S = {
     alignItems: "center",
     gap: 8,
     padding: "8px 8px 8px 14px",
-    borderBottom: `1px dashed ${line}`
+    borderBottom: `1px solid ${line}`
   },
   sheetWhen: {
     flex: 1,
@@ -3246,7 +3219,7 @@ export const S = {
     display: "flex",
     alignItems: "center",
     gap: 6,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12,
     color: "var(--c-soft)",
     whiteSpace: "nowrap",
@@ -3276,7 +3249,7 @@ export const S = {
     background: ink,
     color: paper,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 14
   },
   sheetBody: {
@@ -3296,7 +3269,7 @@ export const S = {
     background: "transparent",
     outline: "none",
     color: ink,
-    fontFamily: "'Fraunces Variable', 'Fraunces', serif",
+    fontFamily: HEAD,
     fontStyle: "italic",
     fontSize: 18
   },
@@ -3315,10 +3288,8 @@ export const S = {
   },
   sheetLabel: {
     marginBottom: 6,
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 10,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
     color: "var(--c-muted)"
   },
   sheetChips: {
@@ -3337,7 +3308,7 @@ export const S = {
     background: "transparent",
     color: ink,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 13
   },
   sheetDays: {
@@ -3351,7 +3322,7 @@ export const S = {
     border: `1.5px solid ${ink}`,
     borderRadius: 8,
     cursor: "pointer",
-    fontFamily: "'Spline Sans Mono', monospace",
+    fontFamily: BODY,
     fontSize: 12
   },
   sheetTask: {

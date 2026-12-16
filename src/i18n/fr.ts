@@ -8,7 +8,7 @@ export const fr: Messages = {
   lib: LIB_FR,
   docTitle: `${APP_NAME} — L'équilibre de la semaine`,
   header: {
-    tagline: "Équilibrez la semaine avant qu'elle vous déséquilibre.",
+    tagline: "Rééquilibrez votre semaine. Faites de la place pour ce qui compte.",
     nav: { calendar: "calendrier", stats: "stats", categories: "domaines", settings: "réglages" },
     earlyBird: "Lève-tôt",
   },

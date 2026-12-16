@@ -1,10 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 // Self-hosted fonts (offline). Fraunces keeps its optical-size axis via the opsz build;
-// its family name is 'Fraunces Variable'. Spline Sans Mono: latin 400 and 500 only.
+// its family name is 'Fraunces Variable'. Atkinson Hyperlegible (reading text, wireframes Dec 2026):
+// latin and latin-ext 400 and 700, enough for English and French.
 import "@fontsource-variable/fraunces/opsz.css";
-import "@fontsource/spline-sans-mono/latin-400.css";
-import "@fontsource/spline-sans-mono/latin-500.css";
+import "@fontsource/atkinson-hyperlegible/latin-400.css";
+import "@fontsource/atkinson-hyperlegible/latin-700.css";
+import "@fontsource/atkinson-hyperlegible/latin-ext-400.css";
+import "@fontsource/atkinson-hyperlegible/latin-ext-700.css";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { I18nProvider } from "./i18n/I18nProvider";

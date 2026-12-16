@@ -30,25 +30,28 @@ export type Palette = {
   onDone: string; // text drawn on the done green (buttons, checkmarks)
   dots: string; // the page's dot pattern
   scroll: string; // scrollbars
+  rust: string; // an area's hours short of its floor (outline) or past its ceiling (fill), wireframes Dec 2026
 };
 
 export const PALETTES: Record<Theme, Palette> = {
   paper: {
-    ink: "#2b2622",
-    paper: "#f4ede1",
-    paper2: "#ece2d2",
-    line: "#d8cbb8",
-    card: "#fbf6ec",
+    // wireframes (Dec 2026): the same cream and ink, a touch warmer and flatter (no dot pattern)
+    ink: "#2a2622",
+    paper: "#f3ede2",
+    paper2: "#ece6da",
+    line: "#cfc5b5",
+    card: "#faf6ee",
     field: "#ffffff",
-    soft: "#5c5247",
-    muted: "#605645",
-    faint: "#6e6250",
+    soft: "#4a433b",
+    muted: "#5e564d",
+    faint: "#6b6258",
     danger: "#a64434",
     warn: "#dc2626",
     done: "#0c6f5b",
     onDone: "#ffffff",
-    dots: "#e6dcc9",
-    scroll: "#cabfb2",
+    dots: "#f3ede2",
+    scroll: "#cfc5b5",
+    rust: "#8a4a2e",
   },
   night: {
     ink: "#ece4d6",
@@ -66,6 +69,7 @@ export const PALETTES: Record<Theme, Palette> = {
     onDone: "#1c1916",
     dots: "#28231f",
     scroll: "#4a433b",
+    rust: "#e0936f",
   },
   contrast: {
     ink: "#000000",
@@ -83,6 +87,7 @@ export const PALETTES: Record<Theme, Palette> = {
     onDone: "#ffffff",
     dots: "#ffffff",
     scroll: "#6b6b6b",
+    rust: "#7a2e12",
   },
 };
 

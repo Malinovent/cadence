@@ -7,7 +7,7 @@ export const en = {
   lib: LIB_EN,
   docTitle: `${APP_NAME} — Weekly Time Balancer`,
   header: {
-    tagline: "Balance the week before the week balances you.",
+    tagline: "Rebalance your week. Make room for what counts.",
     nav: { calendar: "calendar", stats: "stats", categories: "areas", settings: "settings" },
     earlyBird: "Early bird",
   },

@@ -4,10 +4,10 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { APP_NAME } from "./src/appName";
 
-const PAPER = "#f4ede1";
+const PAPER = "#f3ede2";
 // a manifest and the page's meta tags hold one text: French first, both languages (S1.9, audit item 4)
 const DESCRIPTION =
-  "Équilibrez la semaine avant qu'elle vous déséquilibre. Balance the week before the week balances you.";
+  "Rééquilibrez votre semaine. Faites de la place pour ce qui compte. Rebalance your week. Make room for what counts.";
 
 // Where the app is served (JP, 2026-11-18): /cadence/ on the old GitHub Pages address (and in dev),
 // /app/ on rebalanceweek.com, built by the site repo with VITE_BASE=/app/. Everything else follows it:
