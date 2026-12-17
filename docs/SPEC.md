@@ -10,7 +10,7 @@ Source brief: `docs/BRIEF.md`. Original app: `legacy/cadence.html` (read-only re
 - Lossless migration of the existing localStorage data.
 
 ## Non-goals
-App Store / Capacitor, push notifications, multi-user or sharing, calendar integrations. Code must stay Capacitor-friendly (no hard dependency on browser-only globals outside `src/lib/storage.ts` and the PWA layer).
+App Store / Capacitor, multi-user or sharing, calendar integrations. (Push notifications were a non-goal until 2026-12-16; block reminders, below, are their one use.) Code must stay Capacitor-friendly (no hard dependency on browser-only globals outside `src/lib/storage.ts` and the PWA layer).
 
 ## Stack
 - Node 24, npm 11
@@ -437,3 +437,12 @@ Breakpoint: "phone" = viewport width < 900px (same as the Phase 2 stacking CSS).
 - The old address (`malinovent.github.io/cadence/`) keeps being built by this repo. With `VITE_MOVED_TO` it shows a card above the app ("Rebalance has moved to rebalanceweek.com", Bring my weeks there, Download a copy) and no sign-in or intro page.
 - Hand-off: "Bring my weeks there" opens `<new>#handoff`; the new page clears the hash and says ready to the old address's exact origin (`VITE_HANDOFF_FROM`, default `https://malinovent.github.io`); the old page answers that origin only with the export file's text; the new page reads it with `parseImport` and asks: "Bring your weeks here?", the import summary, "This replaces what's on this device. The old address keeps its copy.", Not now / Bring them here. Bringing them replaces the data, skips the sign-in and intro pages (sign-in stays in Settings), and tells the old page, which says "Done". Not now leaves everything and the old page says so. No answer within 20 s (no opener: blocked, or an installed app opening Safari): the old page offers the file instead.
 - Going live and the people steps: `docs/DOMAIN_MOVE.md`.
+
+## Block reminders (JP, 2026-12-16)
+- Push notifications left the non-goals for one purpose: a block can remind you, at its start or a number of minutes before (0-1440). Free, not Pro: it needs an account, because the reminder has to be stored where the server can see it. The design, with its anti-goals and what its reviews corrected, is `docs/superpowers/specs/2026-12-16-block-reminders-design.md`.
+- Per device, not per person: a free account can't sync, so its devices hold different weeks. Each device works out its own due reminders (`dueReminders`) and uploads them with `set_reminders`, keyed by its push endpoint; `push_subscriptions` and `reminders` are tied by a composite `(user_id, endpoint)` key so a reminder can never be written onto another person's device.
+- A reminder fires once per block per moment: re-uploading the same week leaves a sent one sent; moving the block or changing the lead time re-arms it.
+- Sending: `pg_cron` calls the `send-reminders` Edge Function every minute. It sends what is armed and due (Web Push with VAPID; the pure half is `supabase/functions/send-reminders/push.ts`, unit-tested), marks each one sent, drops one more than ten minutes late (marked sent, not delivered), and deletes a subscription the push service answers 404/410 to, its reminders with it. Setup: `docs/REMINDERS_SETUP.md`.
+- The switch reads on only where this device can actually receive: installed (on iPhone a Home Screen app; Safari tabs cannot receive push), signed in, permission granted, subscribed. Every other state says why in one plain sentence, and the bell on a block is dimmed there. Offline use is unchanged (the app's own service worker, `src/sw.ts`).
+- Known gap: the sentence for denied notifications branches on viewport width (under 900 px), not on whether the app is installed, so a narrow desktop window says "your phone's settings". Left until a phone shows whether it matters (`matchMedia("(display-mode: standalone)")` across three surfaces).
+- What the tests cannot prove, and the hand-check for each: `docs/REMINDERS_CHECK.md`.
