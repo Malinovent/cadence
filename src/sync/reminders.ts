@@ -55,6 +55,7 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
   const push = deps.push ?? { pushState, askAndSubscribe };
 
   let running = false;
+  let unsubscribe: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let inFlight = false;
   let again: "force" | "changed" | null = null; // asked for while an upload was running
@@ -132,6 +133,13 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
     if (next && running) void run(next === "force");
   };
 
+  /** An upload now, whether or not anything changed: the page came back, the day rolled over. */
+  const refresh = () => {
+    if (!running) return;
+    clearTimer();
+    void run(true);
+  };
+
   const onStoreChange = () => {
     if (!running) return;
     clearTimer();
@@ -141,15 +149,20 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
     }, debounceMs);
   };
   const onVisibility = () => {
-    if (document.visibilityState === "visible") lane.refresh();
+    if (document.visibilityState === "visible") refresh();
   };
+  // Setting a reminder while offline is an ordinary thing to do in a local-first app: that upload
+  // fails, and without this nothing would try again until the day rolled over or something else
+  // changed. The sync engine's lane has had the same trigger all along (src/sync/useSync.ts).
+  const onOnline = () => refresh();
 
-  const lane: ReminderLane = {
+  return {
     start() {
       if (running) return;
       running = true;
       unsubscribe = store.subscribe(onStoreChange);
       if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
+      if (typeof window !== "undefined") window.addEventListener("online", onOnline);
       void run(true);
     },
     stop() {
@@ -158,17 +171,11 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
       unsubscribe?.();
       unsubscribe = null;
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+      if (typeof window !== "undefined") window.removeEventListener("online", onOnline);
       again = null;
       lastSent = null;
       setReminderUpload("idle"); // a stopped lane vouches for nothing
     },
-    /** An upload now, whether or not anything changed: the page came back, the day rolled over. */
-    refresh() {
-      if (!running) return;
-      clearTimer();
-      void run(true);
-    },
+    refresh,
   };
-  let unsubscribe: (() => void) | null = null;
-  return lane;
 }

@@ -131,6 +131,19 @@ describe("the reminder lane", () => {
     expect(fc.calls).toHaveLength(2);
   });
 
+  it("uploads when this device comes back online", async () => {
+    // Setting a reminder offline is an ordinary thing to do in a local-first app. Without this the
+    // upload failed and nothing tried again until the day rolled over or something else changed.
+    fc.results.push({ error: { message: "offline" } });
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("failed");
+    window.dispatchEvent(new Event("online"));
+    await settle();
+    expect(fc.calls).toHaveLength(2);
+    expect(getReminderUpload()).toBe("sent");
+  });
+
   it("uploads when the day rolls over while the app is open", async () => {
     startLane();
     await settle();
@@ -200,6 +213,7 @@ describe("the reminder lane", () => {
     lane.stop();
     addBlock(blk("b2", 4));
     document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("online"));
     lane.refresh();
     await vi.advanceTimersByTimeAsync(REMINDERS_DEBOUNCE_MS * 2);
     expect(fc.calls).toHaveLength(1);

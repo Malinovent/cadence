@@ -42,4 +42,3 @@ export function useReminders(store: CadenceStore, now: Date, words: LibWords, cl
     laneRef.current?.refresh();
   }, [words]);
 }
-
