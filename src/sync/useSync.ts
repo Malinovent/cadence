@@ -9,6 +9,7 @@ import {
   type SyncEngine,
   type SyncState,
 } from "./engine";
+import { dropThisDevice } from "./pushDevice";
 import { syncClient } from "./supabaseClient";
 
 export type SyncActions = {
@@ -67,6 +68,10 @@ export function useSync(store: CadenceStore, client: SyncClient | null = syncCli
       client,
       store,
       redirectTo: `${location.origin}${import.meta.env.BASE_URL}`,
+      // Sign-out takes this device's block reminders with it: the row and the push subscription
+      // both go, or the set already uploaded keeps arriving on a device the account has left.
+      // Injected rather than imported by the engine: the reminder lane stays out of the Pro engine.
+      dropDevice: dropThisDevice,
     });
     engineRef.current = engine;
     const unsub = engine.subscribe(() => setState(engine.getState()));

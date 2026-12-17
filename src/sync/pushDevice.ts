@@ -57,6 +57,19 @@ const baseFacts = (): Omit<PushFacts, "endpoint"> => ({
   permission: typeof Notification !== "undefined" ? Notification.permission : null,
 });
 
+/**
+ * The endpoint of the subscription this device actually holds, whatever permission now says about
+ * it: a revoked device still has one, and its row still has to be able to go.
+ */
+const currentEndpoint = async (): Promise<string | null> => {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    return (await reg?.pushManager.getSubscription())?.endpoint ?? null;
+  } catch {
+    return null;
+  }
+};
+
 const signedInUser = async (c: Db): Promise<string | null> => {
   if (!c) return null;
   try {
@@ -72,15 +85,8 @@ const signedInUser = async (c: Db): Promise<string | null> => {
  */
 export const pushState = async (c: Db = supabase): Promise<PushState> => {
   const base = baseFacts();
-  let endpoint: string | null = null;
-  if (base.hasServiceWorker && base.hasNotification && base.hasPushManager) {
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      endpoint = (await reg?.pushManager.getSubscription())?.endpoint ?? null;
-    } catch {
-      endpoint = null;
-    }
-  }
+  const endpoint =
+    base.hasServiceWorker && base.hasNotification && base.hasPushManager ? await currentEndpoint() : null;
   const state = decidePushState({ ...base, endpoint });
   if ((state.kind === "ready" || state.kind === "askable") && !(await signedInUser(c))) return { kind: "signed-out" };
   return state;
@@ -184,9 +190,14 @@ export const askAndSubscribe = async (c: Db = supabase): Promise<PushState> => {
 };
 
 /**
- * What sign-out calls. It unsubscribes even when the row delete fails (signed out already, offline,
- * refused): a live subscription must not outlive the sign-out for the next person on this device,
- * and an orphaned row only points at a dead endpoint, which the sender prunes on its first 404/410.
+ * Stops reminders on this device, row and subscription together, for a named endpoint: Settings →
+ * "Stop on this device" (src/components/SettingsView.tsx) calls it with the one it is showing, and
+ * `dropThisDevice` below with whatever this device holds.
+ *
+ * The row goes first, while the session can still delete it. It unsubscribes even when that delete
+ * fails (signed out already, offline, refused): a live subscription must not outlive the sign-out
+ * for the next person on this device, and an orphaned row then only points at a dead endpoint,
+ * which the sender prunes on its first 404/410.
  */
 export const dropDevice = async (endpoint: string, c: Db = supabase): Promise<void> => {
   try {
@@ -202,4 +213,22 @@ export const dropDevice = async (endpoint: string, c: Db = supabase): Promise<vo
   } catch (e) {
     console.warn("push unsubscribe failed", e);
   }
+};
+
+/**
+ * What sign-out calls: src/sync/engine.ts's `signOut` runs this (injected by src/sync/useSync.ts)
+ * before the session goes, so this device's row and subscription leave with the account.
+ *
+ * Without it the browser keeps its subscription, the `push_subscriptions` row survives, the push
+ * service therefore never answers 410 and the prune never fires — and the reminders already
+ * uploaded, up to a fortnight of block titles and times, keep arriving on a device the account has
+ * left. On a shared device that is the previous person's blocks on someone else's lock screen.
+ *
+ * Read from the subscription rather than from `pushState`, so a device whose permission was revoked
+ * loses its row too. A device that never subscribed has nothing to drop, which is not a failure.
+ */
+export const dropThisDevice = async (c: Db = supabase): Promise<void> => {
+  const endpoint = await currentEndpoint();
+  if (!endpoint) return;
+  await dropDevice(endpoint, c);
 };

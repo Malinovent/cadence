@@ -710,7 +710,20 @@ export default function App() {
         <SettingsView
           data={data}
           onReplace={onReplace}
-          sync={sync.configured ? { ...sync, onSignIn: () => setSignInAsked(true) } : null}
+          sync={
+            sync.configured
+              ? {
+                  ...sync,
+                  onSignIn: () => setSignInAsked(true),
+                  // sign-out drops this device's push row and subscription (src/sync/useSync.ts);
+                  // the bells and switches read a shared state, so they have to be told it changed
+                  signOut: async () => {
+                    await sync.signOut();
+                    pushDevice.reread();
+                  },
+                }
+              : null
+          }
           device={pushDevice}
           phone={isPhone}
           earlyBird={earlyBird}

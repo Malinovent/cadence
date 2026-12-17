@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./client", () => ({ supabase: null }));
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { askAndSubscribe, dropDevice, pushState, urlBase64ToBytes } from "./pushDevice";
+import { askAndSubscribe, dropDevice, dropThisDevice, pushState, urlBase64ToBytes } from "./pushDevice";
 
 const KEY = "BPhY-_x0"; // base64url, 6 bytes once decoded
 const KEY_BYTES = [4, 248, 88, 251, 252, 116]; // BPhY-_x0 decoded
@@ -352,6 +352,44 @@ describe("dropDevice", () => {
     stubBrowser({ permission: "granted", existing: MINE, stuck: true });
     await dropDevice(MINE, fakeDb().c);
     expect(warn).toHaveBeenCalledWith("push unsubscribe did not take", MINE);
+  });
+});
+
+describe("dropThisDevice", () => {
+  it("deletes this device's own row and unsubscribes it", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const { c, calls } = fakeDb();
+    await dropThisDevice(c);
+    expect(calls).toEqual([{ op: "delete", eq: ["endpoint", MINE] }]);
+    expect(b.sub.current).toBeNull();
+  });
+
+  it("drops the row of a device whose permission was revoked, not only a ready one", async () => {
+    // pushState calls that device "denied" and names no endpoint; the row is still there to go
+    const b = stubBrowser({ permission: "denied", existing: MINE });
+    const { c, calls } = fakeDb();
+    await dropThisDevice(c);
+    expect(calls).toEqual([{ op: "delete", eq: ["endpoint", MINE] }]);
+    expect(b.sub.current).toBeNull();
+  });
+
+  it("does nothing, and does not throw, on a device that never subscribed", async () => {
+    stubBrowser({ permission: "default" });
+    const { c, calls } = fakeDb();
+    await expect(dropThisDevice(c)).resolves.toBeUndefined();
+    expect(calls).toEqual([]);
+  });
+
+  it("does not throw where there is no service worker at all", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 Chrome", maxTouchPoints: 0 });
+    await expect(dropThisDevice(fakeDb().c)).resolves.toBeUndefined();
+  });
+
+  it("does not throw when the server cannot be reached", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const c = { from: () => ({ delete: () => ({ eq: async () => { throw new Error("offline"); } }) }) } as unknown as SupabaseClient;
+    await expect(dropThisDevice(c)).resolves.toBeUndefined();
+    expect(b.sub.current).toBeNull(); // the subscription still goes: nothing can be sent to it now
   });
 });
 

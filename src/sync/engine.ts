@@ -113,6 +113,13 @@ export type EngineOptions = {
   client: SyncClient;
   store: CadenceStore;
   redirectTo: string;
+  /**
+   * Run at the start of `signOut`, while the session is still live: whatever this device registered
+   * under the account and deletes with the account's own rights. Today that is the block-reminder
+   * lane's push subscription and its row (src/sync/useSync.ts injects `dropThisDevice`); the engine
+   * knows nothing of either, and a failure here never keeps the person signed in.
+   */
+  dropDevice?: () => Promise<void>;
   debounceMs?: number;
   now?: () => number;
   isOnline?: () => boolean;
@@ -523,6 +530,13 @@ export function createSyncEngine(opts: EngineOptions): SyncEngine {
       }
     },
     async signOut() {
+      // What this device registered under the account goes first, while the account's own rights
+      // can still delete it (RLS); a failure there must not strand anyone signed in.
+      try {
+        await opts.dropDevice?.();
+      } catch (e) {
+        console.warn("this device's registrations were not dropped on sign out", e);
+      }
       // stop syncing first; local data stays on the device
       setSession(null);
       store.setMeta((m) => ({ ...m, userId: null, syncedAt: null }));

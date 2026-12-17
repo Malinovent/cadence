@@ -131,7 +131,9 @@ let engine: SyncEngine;
 let clock: number;
 let online: boolean;
 
-const setup = (opts: { local?: CadenceData; meta?: object; session?: SyncSession | null } = {}) => {
+const setup = (
+  opts: { local?: CadenceData; meta?: object; session?: SyncSession | null; dropDevice?: () => Promise<void> } = {},
+) => {
   const init: Record<string, string> = {};
   if (opts.local) {
     for (const k of ["cats", "weeks", "templates", "history", "streaks", "tasks"] as const)
@@ -146,6 +148,7 @@ const setup = (opts: { local?: CadenceData; meta?: object; session?: SyncSession
     redirectTo: REDIRECT,
     now: () => clock,
     isOnline: () => online,
+    dropDevice: opts.dropDevice,
   });
   engine.start();
 };
@@ -632,6 +635,34 @@ describe("sync engine: auth", () => {
     engine.onVisible();
     await flush();
     expect(backend.pushes).toHaveLength(pushes);
+  });
+
+  // Block reminders are keyed per device and uploaded outside this engine, but they are deleted
+  // with the person's own rights: so the cleanup has to run while the session is still live, and
+  // sign-out is the one place both ways out of an account pass through. The engine is told only
+  // "call this"; what it drops is src/sync/useSync.ts's business.
+  it("takes this device's own registrations with the session, before the session goes", async () => {
+    const order: string[] = [];
+    setup({ local: withBlock(), dropDevice: async () => void order.push("dropDevice") });
+    await flush();
+    backend.signOut = async () => {
+      order.push("client.signOut");
+      backend.emitAuth(null);
+    };
+    await engine.signOut();
+    await flush();
+    expect(order).toEqual(["dropDevice", "client.signOut"]);
+    expect(engine.getState().session).toBeNull();
+  });
+
+  it("signs out all the same when this device's registrations cannot be dropped", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setup({ local: withBlock(), dropDevice: async () => void (await Promise.reject(new Error("offline"))) });
+    await flush();
+    await engine.signOut();
+    await flush();
+    expect(engine.getState()).toMatchObject({ session: null, status: "local" });
+    expect(warn).toHaveBeenCalled();
   });
 
   it("switching to another account is treated as a first sign-in", async () => {
