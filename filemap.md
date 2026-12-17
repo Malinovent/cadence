@@ -53,6 +53,7 @@
 - `src/lib/buffer.test.ts` — tests for buffer blocks across actions, drops, stats and normalizeData
 - `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens; `firstFreeStart` (keyboard add from a day header)
 - `src/lib/blockAria.ts` — a placed block's accessible name for keyboard and screen readers ("Rest, Mon · 9am–10am, done")
+- `src/lib/remind.ts` — block reminders: when one is due as a real moment (`remindAt`, right across a daylight-saving change), its wording (`remindLabel`, `remindText`), the presets, and every reminder still to come (`dueReminders`)
 - `src/lib/words.ts` — S1.9 the English wording of src/lib (`LibWords`, `LIB_EN`), passed to the lib's text functions
 - `src/lib/words.fr.ts` — S1.9 the same in Canadian French (`LIB_FR`)
 - `src/lib/describe.ts` — S1.10 neutral sentences about last week's ticked time per area

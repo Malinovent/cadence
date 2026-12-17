@@ -6,21 +6,29 @@ import type { Block, Category } from "./model";
 import { blockWhen } from "./sheet";
 import { LIB_EN, type LibWords } from "./words";
 
-export const blockAriaLabel = (
-  p: Pick<Block, "day" | "start" | "mins" | "done" | "catIds" | "buffer" | "label">,
+/** The areas a block is in as one phrase: "Rest" / "Rest and People" / "Rest, People and Work"; the buffer's
+ * name for a buffer; "?" mirrors the block's visible fallback. */
+export const blockWho = (
+  p: Pick<Block, "catIds" | "buffer">,
   cats: readonly Category[],
   w: LibWords = LIB_EN,
 ): string => {
   const names = p.buffer
     ? [w.panel.buffer]
     : p.catIds.map((id) => cats.find((c) => c.id === id)?.name).filter((n): n is string => !!n);
-  // "Rest" / "Rest and People" / "Rest, People and Work"; "?" mirrors the block's visible fallback
-  const who =
-    names.length === 0
-      ? "?"
-      : names.length === 1
-        ? names[0]
-        : `${names.slice(0, -1).join(", ")} ${w.blockAria.and} ${names[names.length - 1]}`;
+  return names.length === 0
+    ? "?"
+    : names.length === 1
+      ? names[0]
+      : `${names.slice(0, -1).join(", ")} ${w.blockAria.and} ${names[names.length - 1]}`;
+};
+
+export const blockAriaLabel = (
+  p: Pick<Block, "day" | "start" | "mins" | "done" | "catIds" | "buffer" | "label">,
+  cats: readonly Category[],
+  w: LibWords = LIB_EN,
+): string => {
+  const who = blockWho(p, cats, w);
   const parts = [who];
   if (p.label) parts.push(p.label);
   parts.push(blockWhen(p, w));

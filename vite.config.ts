@@ -73,6 +73,8 @@ export default defineConfig(({ mode }) => {
     ],
     test: {
       environment: "node",
+      // the app's own zone, so a daylight-saving test means something wherever (and in CI, UTC) it runs
+      env: { TZ: "America/Montreal" },
     },
   };
 });

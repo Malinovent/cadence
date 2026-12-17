@@ -69,6 +69,13 @@ export const LIB_FR: LibWords = {
     left: (d) => `encore ${d}`,
   },
   blockAria: { done: "fait", and: "et" },
+  remind: {
+    atStart: "Au début",
+    minutes: (n) => `${n} ${n <= 1 ? "minute" : "minutes"}`,
+    before: (lead) => `${lead} avant`,
+    startsIn: (name, lead) => `${name} commence dans ${lead}`,
+    startsNow: (name) => `${name} commence maintenant`,
+  },
   panel: { untitled: "Sans nom", buffer: "Tampon", nextWeek: "semaine prochaine", backFrom: (d) => `revenue de ${d}` },
   welcome: {
     replaces: (n) => `Cela remplace ${n === 1 ? "le bloc" : `les ${n} blocs`} de la semaine 1.`,
