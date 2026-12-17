@@ -4,6 +4,7 @@
 // weeks, so each device replaces only its own rows (keyed by its push endpoint).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dueReminders } from "../lib/remind";
+import type { LibWords } from "../lib/words";
 import type { CadenceStore } from "../state/store";
 import { askAndSubscribe, pushState, type PushState } from "./pushDevice";
 
@@ -19,6 +20,8 @@ export type ReminderLaneDeps = {
   store: CadenceStore;
   client: SupabaseClient | null;
   now: () => Date;
+  /** The wording of the notification, read at upload time: the language is a live choice. */
+  words: () => LibWords;
   debounceMs?: number;
   /** Test seam: the device side (defaults to the real pushDevice functions). */
   push?: {
@@ -79,12 +82,13 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
     }
     let endpoint = state.endpoint;
     const body = JSON.stringify(
-      dueReminders(store.getSnapshot().data, now()).map((r) => ({ blockId: r.blockId, at: r.at.toISOString(), title: r.title, body: r.body })),
+      dueReminders(store.getSnapshot().data, now(), deps.words()).map((r) => ({ blockId: r.blockId, at: r.at.toISOString(), title: r.title, body: r.body })),
     );
     if (!force && lastSent === endpoint + "\n" + body) return;
     let error = await send(client, endpoint, body);
     if (error && (await isEndpointNotRegistered(client, error))) {
       // The device holds a subscription whose server row is gone: register it again, retry ONCE.
+      if (!running) return; // stopped mid-flight: a re-registration now has no lane left to follow it up
       const healed = await push.askAndSubscribe(client);
       if (!running || healed.kind !== "ready") return;
       endpoint = healed.endpoint;

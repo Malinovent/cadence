@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultData, type Block } from "../lib/model";
 import type { StorageLike } from "../lib/storage";
 import { createCadenceStore, type CadenceStore } from "../state/store";
+import { LIB_EN } from "../lib/words";
+import { LIB_FR } from "../lib/words.fr";
 import type { PushState } from "./pushDevice";
 // Vite hands these over as text, so no Node APIs are needed and it typechecks with the app.
 import sql from "../../supabase/schema.sql?raw";
@@ -48,6 +50,7 @@ let current: PushState;
 let asked: number;
 let askResult: PushState;
 let lane: ReminderLane;
+let words = LIB_EN;
 let fc: ReturnType<typeof fakeClient>;
 
 const startLane = () => {
@@ -55,6 +58,7 @@ const startLane = () => {
     store,
     client: fc.client,
     now: () => clock,
+    words: () => words,
     push: {
       pushState: async () => current,
       askAndSubscribe: async () => (asked++, (current = askResult)),
@@ -74,6 +78,7 @@ beforeEach(() => {
   current = { kind: "ready", endpoint: "https://push.test/e1" };
   askResult = { kind: "ready", endpoint: "https://push.test/e1" };
   asked = 0;
+  words = LIB_EN;
   fc = fakeClient();
 });
 afterEach(() => {
@@ -161,7 +166,7 @@ describe("the reminder lane", () => {
     startLane();
     await settle();
     expect(fc.calls).toHaveLength(1);
-    expect(src).not.toMatch(/canSync|from "\.\/engine"|\.pro\b|pro ===/);
+    expect(src).not.toMatch(/canSync|\.pro\b|pro ===|(?:from|import)\s*\(?\s*["']\.\/engine/);
   });
 
   it("sends only its own endpoint's set", async () => {
@@ -172,6 +177,19 @@ describe("the reminder lane", () => {
     await settle();
     expect(fc.calls.map((c) => c.args.p_endpoint)).toEqual(["https://push.test/e1", "https://push.test/other-device"]);
     expect(JSON.stringify(fc.calls[1].args)).not.toContain("e1");
+  });
+
+  it("words the notification in the language chosen when it uploads, not when the lane started", async () => {
+    startLane();
+    await settle();
+    expect(fc.calls[0].args.p_reminders[0].body).toBe("Rest starts in 30 minutes");
+    words = LIB_FR; // Settings changed the language while the lane was running
+    lane.refresh();
+    await settle();
+    const fr = fc.calls[1].args.p_reminders[0];
+    expect(fr.body).toBe(LIB_FR.remind.startsIn("Rest", "30 minutes")); // fails if the words default back to LIB_EN
+    expect(fr.body).toContain("commence dans");
+    expect(fr.body).not.toBe(fc.calls[0].args.p_reminders[0].body);
   });
 
   it("does not upload after stop", async () => {
@@ -225,6 +243,20 @@ describe("when the server does not know this device", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(asked).toBe(1);
     expect(fc.calls).toHaveLength(2);
+  });
+
+  it("does not register again when the lane was stopped while the refused upload was in flight", async () => {
+    fc.results.push(notYours);
+    const rpc = fc.client.rpc;
+    fc.client.rpc = vi.fn(async (...a: Parameters<typeof rpc>) => {
+      const r = await rpc(...a);
+      lane.stop(); // the refusal arrives after unmount
+      return r;
+    }) as never;
+    startLane();
+    await settle();
+    expect(asked).toBe(0);
+    expect(fc.calls).toHaveLength(1);
   });
 
   it("does not retry when registering again did not end ready", async () => {
@@ -282,10 +314,17 @@ describe("when the server does not know this device", () => {
   });
 
   it("isEndpointNotRegistered needs code, message and a live session together", async () => {
+    const msg = { code: "42501", message: NOT_YOUR_DEVICE };
     const ok = fakeClient();
-    expect(await isEndpointNotRegistered(ok.client, { code: "42501", message: NOT_YOUR_DEVICE })).toBe(true);
-    expect(await isEndpointNotRegistered(ok.client, { code: "23505", message: NOT_YOUR_DEVICE })).toBe(false);
+    expect(await isEndpointNotRegistered(ok.client, msg)).toBe(true);
+    expect(await isEndpointNotRegistered(ok.client, { ...msg, code: "23505" })).toBe(false); // code leg
     expect(await isEndpointNotRegistered(ok.client, { message: NOT_YOUR_DEVICE })).toBe(false);
+    expect(await isEndpointNotRegistered(ok.client, { ...msg, message: "set_reminders: not signed in" })).toBe(false); // message leg
+    expect(await isEndpointNotRegistered(ok.client, { code: "42501" })).toBe(false);
+    const expired = fakeClient();
+    expired.state.userOk = false; // session leg
+    expect(await isEndpointNotRegistered(expired.client, msg)).toBe(false);
+    expect(expired.state.getUsers).toBe(1); // the check ran, it was not short-circuited
   });
 
   it("the text it matches is still what the schema raises", () => {
