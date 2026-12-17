@@ -68,7 +68,7 @@ export const LIB_FR: LibWords = {
   now: {
     left: (d) => `encore ${d}`,
   },
-  blockAria: { done: "fait", and: "et", remind: (lead) => `rappel : ${lead}` },
+  blockAria: { done: "fait", and: "et", remind: (lead) => `rappel : ${lead}`, remindNotHere: "pas sur cet appareil" },
   remind: {
     atStart: "Au début",
     minutes: (n) => `${n} ${n <= 1 ? "minute" : "minutes"}`,

@@ -33,6 +33,26 @@ describe("schema.sql: the privileges the browser needs", () => {
   });
 });
 
+describe("schema.sql: row level security", () => {
+  // Policies are worth nothing until RLS is switched on: without these two words a table's grants
+  // let any signed-in caller read every row, and every policy assertion in this file still passes.
+  // All four tables, not only the reminder ones — the hole is the same shape on each.
+  it.each(["cadence_state", "entitlements", "push_subscriptions", "reminders"])(
+    "is enabled on %s",
+    (table) => {
+      expect(
+        new RegExp(`alter\\s+table\\s+public\\.${table}\\s+enable\\s+row\\s+level\\s+security`, "i").test(sql),
+      ).toBe(true);
+    },
+  );
+
+  it("covers every table in the file", () => {
+    // so a fifth table cannot arrive with no RLS and no failing test
+    const tables = [...sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(\w+)/gi)].map((m) => m[1]);
+    expect(tables.sort()).toEqual(["cadence_state", "entitlements", "push_subscriptions", "reminders"]);
+  });
+});
+
 describe("schema.sql: reminders", () => {
   it("lets a signed-in person keep their own subscriptions and reminders", () => {
     for (const t of ["push_subscriptions", "reminders"]) {
@@ -90,6 +110,9 @@ describe("schema.sql: reminders", () => {
     const fn = sql.slice(sql.indexOf("function public.set_reminders"));
     expect(fn).toMatch(/set_reminders\(p_endpoint text, p_reminders jsonb\)/i);
     expect(fn).toMatch(/security invoker/i);
+    // an empty search_path, like every other function here: the function's own unqualified names
+    // can then resolve to nothing a caller planted on theirs
+    expect(fn).toMatch(/set\s+search_path\s*=\s*''/i);
     expect(fn).toMatch(/42501/);
     expect(fn).toMatch(/revoke execute on function public\.set_reminders\(text, jsonb\) from public, anon/i);
     expect(fn).toMatch(/grant execute on function public\.set_reminders\(text, jsonb\) to authenticated/i);

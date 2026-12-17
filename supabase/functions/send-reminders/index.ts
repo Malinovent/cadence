@@ -95,7 +95,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // moves), and stamping that one sent would silently swallow the next reminder.
         .is("sent_at", null)
         .eq("at", row.at);
-      // Left armed when that fails, which can only cost one more attempt, never a lost row.
+      // Left armed when that fails: the row is never lost, but the person pays for it — the next
+      // minute sends a reminder that was already delivered, and the device's `tag` only folds the
+      // two together while the first is still on screen. Rare (a write that fails right after a
+      // successful send) and better than the alternative, which is a reminder that never arrives.
       if (markError) console.error("reminder not marked sent", hostOf(row.endpoint), markError.message);
     };
 

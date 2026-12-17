@@ -43,11 +43,16 @@ const blocked = (note: RemindNote, signIn = false): RemindControl => ({
   signIn,
 });
 
-/** `push` is null while this device's state is still being read. */
+/**
+ * `push` is null while this device's state is still being read. `accounts` is false in a build with
+ * no backend (`VITE_SUPABASE_URL` unset): such a device reads "signed-out" like any other, but
+ * there is no account to be had, so offering the way to one would open an empty form.
+ */
 export const remindControl = (
   remind: number | undefined,
   push: PushState | null,
   upload: ReminderUpload,
+  accounts = true,
 ): RemindControl => {
   if (push === null) return { on: false, enabled: false, picker: false, note: null, signIn: false };
   switch (push.kind) {
@@ -62,7 +67,7 @@ export const remindControl = (
       // carries a reminder from another device. The tap is what asks; it keeps the stored lead time.
       return { on: false, enabled: true, picker: false, note: null, signIn: false };
     case "signed-out":
-      return blocked("remindNeedsAccount", true);
+      return blocked("remindNeedsAccount", accounts);
     case "denied":
       return blocked("remindDenied");
     case "needs-install":
@@ -117,12 +122,12 @@ export const turnOnRemind = async (remind: number | undefined, d: TurnOnDeps): P
 /** Settings → Data and account: one row for this device. "on" / "off" are its own two sentences. */
 export type RemindDevice = { note: RemindNote | "on" | "off" | null; stop: boolean; signIn: boolean };
 
-export const remindDevice = (push: PushState | null, upload: ReminderUpload): RemindDevice => {
+export const remindDevice = (push: PushState | null, upload: ReminderUpload, accounts = true): RemindDevice => {
   if (push === null) return { note: null, stop: false, signIn: false };
   if (push.kind === "ready")
     return { note: upload === "failed" ? "remindNotReaching" : "on", stop: true, signIn: false };
   if (push.kind === "askable") return { note: "off", stop: false, signIn: false };
-  const { note, signIn } = remindControl(undefined, push, upload);
+  const { note, signIn } = remindControl(undefined, push, upload, accounts);
   return { note, stop: false, signIn };
 };
 

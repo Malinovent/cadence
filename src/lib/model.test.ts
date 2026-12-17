@@ -241,7 +241,7 @@ describe("a block's reminder", () => {
     const { data } = normalizeData({ weeks: [[block({ id: "a", remind: 0 })], []] });
     expect(data.weeks[0][0].remind).toBe(0);
   });
-  it("keeps a reminder at both ends of the range", () => {
+  it("keeps the longest lead time the range allows", () => {
     const { data } = normalizeData({ weeks: [[block({ id: "a", remind: 1440 })], []] });
     expect(data.weeks[0][0].remind).toBe(1440);
   });

@@ -281,9 +281,11 @@ grant select, insert, update, delete on table public.reminders to authenticated;
 -- lead time changed, or the same block standing in next week, is a new moment and rings again.
 -- Rows of this device that are not in the set are deleted (reminder turned off, block deleted);
 -- an empty array therefore deletes them all.
--- Elements without a blockId or an at are skipped, so a malformed element can neither fail the
+-- Elements without a blockId or an at are skipped, so an incomplete element can neither fail the
 -- whole upload nor (via a NULL in a NOT IN list) stop the clean-up: the ids are collected with
 -- nulls already gone and compared with <> all, which is true for every row when the array is empty.
+-- An `at` that is present but is not a timestamp is another matter: the cast below raises and the
+-- whole statement fails. The only caller sends Date.toISOString(), so that cannot arise from the app.
 -- Runs with the caller's rights (RLS applies); the endpoint must be one of the caller's own.
 create or replace function public.set_reminders(p_endpoint text, p_reminders jsonb)
 returns void

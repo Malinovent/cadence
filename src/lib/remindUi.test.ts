@@ -67,6 +67,23 @@ describe("the Remind me switch", () => {
     });
   });
 
+  it("offers no way to an account in a build that has none", () => {
+    // VITE_SUPABASE_URL unset: pushState(null) is "signed-out" like any signed-out device, but the
+    // sign-in page is a form with nothing behind it. The sentence still holds; the offer does not.
+    expect(remindControl(25, { kind: "signed-out" }, "idle", false)).toEqual({
+      on: false,
+      enabled: false,
+      picker: false,
+      note: "remindNeedsAccount",
+      signIn: false,
+    });
+    expect(remindDevice({ kind: "signed-out" }, "idle", false)).toEqual({
+      note: "remindNeedsAccount",
+      stop: false,
+      signIn: false,
+    });
+  });
+
   it("reads off and disabled, each with its own sentence, when a tap would not help", () => {
     const cases: [PushState["kind"], string][] = [
       ["denied", "remindDenied"],

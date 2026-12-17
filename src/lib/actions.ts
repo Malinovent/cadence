@@ -227,7 +227,7 @@ export const saveDayTemplate = (
         label: p.label,
         desc: p.desc || "",
         ...(isBuffer(p) ? { buffer: true as const } : {}),
-      ...(p.remind !== undefined ? { remind: p.remind } : {}),
+        ...(p.remind !== undefined ? { remind: p.remind } : {}),
       })),
   };
   return { ...data, templates: [...data.templates, tpl] };

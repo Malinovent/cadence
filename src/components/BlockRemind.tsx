@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { Block } from "../lib/model";
 import { REMIND_PRESETS, remindLabel } from "../lib/remind";
 import { isCustomLead, noteKey, parseLead, REMIND_DEFAULT, REMIND_MAX, remindControl, turnOnRemind } from "../lib/remindUi";
+import { supabase } from "../sync/client";
 import { askAndSubscribe, pushState } from "../sync/pushDevice";
 import { useReminderUpload } from "../sync/reminderUpload";
 import type { PushDevice } from "../sync/usePushState";
@@ -42,7 +43,8 @@ export default function BlockRemind({ block: p, actions, device, big, onSignIn }
   const [typed, setTyped] = useState(() => String(p.remind ?? REMIND_DEFAULT));
   const noteId = useId();
 
-  const ui = remindControl(p.remind, device.push, upload);
+  // supabase, not sync.configured: a build with no backend has no sign-in page worth opening
+  const ui = remindControl(p.remind, device.push, upload, supabase !== null);
   // a lead time that is not one of the presets has to show in the field, asked for or not
   const showCustom = p.remind !== undefined && (custom || isCustomLead(p.remind));
 

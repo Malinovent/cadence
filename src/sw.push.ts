@@ -27,6 +27,11 @@ export const onPush = (event: PushLike): void => {
   const { title, body, blockId } = payloadOf(event);
   // No title, nothing to show. The worker invents no line of its own: both lines are written on the
   // server in the person's own language, and a fallback here could only ever be in one of them.
+  //
+  // This also leaves the push unacknowledged, and the subscription is `userVisibleOnly: true`, so
+  // Chrome then shows its own "this site has been updated in the background" notice in its place.
+  // Unreachable from this sender — send-reminders sends a title with every push, and anything else
+  // arriving here is not ours — so showing nothing is still right; a reminder is never lost to it.
   if (!title) return;
   event.waitUntil(
     self.registration.showNotification(title, {

@@ -249,7 +249,9 @@ export default function Block({
         // inputs keep their keys and the role holds no form fields.
         tabIndex={inline ? undefined : 0}
         role={inline ? undefined : "button"}
-        aria-label={inline ? undefined : blockAriaLabel(p, allCats, m.lib)}
+        // device.push, so the spoken name says what the dimmed bell says: a reminder that will not
+        // arrive here must not be read out as one that will
+        aria-label={inline ? undefined : blockAriaLabel(p, allCats, m.lib, device.push)}
         onKeyDown={(e) => {
           // only keys on the block itself: the tick, task boxes and editor handle their own
           if (inline || e.target !== e.currentTarget) return;
@@ -302,30 +304,34 @@ export default function Block({
             ) : (
               <span style={S.narrowInitial}>{(cats[0]?.name ?? "?").slice(0, 1)}</span>
             )}
-            {!buffer && narrowTick(height, rowH, cats.length) && (
-              // the bell shares the tick's row: the room under the area marks is measured once, there
+            {(!buffer || bell !== null) && narrowTick(height, rowH, cats.length) && (
+              // the bell shares the tick's row: the room under the area marks is measured once,
+              // there. A buffer has no tick, but it can have a reminder (and remindText names it),
+              // so the row appears for the bell alone rather than the bell going with the tick.
               <span style={{ ...S.pipRow, alignItems: "center", gap: 3 }}>
                 {bell && <Bell size={10} dim={bell === "dim"} />}
-                <button
-                  type="button"
-                  className="cadence-tick"
-                  aria-pressed={done}
-                  aria-label={done ? m.block.markOpen : m.block.markDone}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleDone(p.id);
-                  }}
-                  style={{
-                    ...S.doneToggle,
-                    ...S.narrowTick,
-                    background: solidText ? SOLID_TICK : done ? ink : "transparent",
-                    color: solidText ?? (done ? paper : ink),
-                    ...(solidText ? { border: "1.5px solid transparent" } : {}),
-                  }}
-                >
-                  {done ? "✓" : ""}
-                </button>
+                {!buffer && (
+                  <button
+                    type="button"
+                    className="cadence-tick"
+                    aria-pressed={done}
+                    aria-label={done ? m.block.markOpen : m.block.markDone}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleDone(p.id);
+                    }}
+                    style={{
+                      ...S.doneToggle,
+                      ...S.narrowTick,
+                      background: solidText ? SOLID_TICK : done ? ink : "transparent",
+                      color: solidText ?? (done ? paper : ink),
+                      ...(solidText ? { border: "1.5px solid transparent" } : {}),
+                    }}
+                  >
+                    {done ? "✓" : ""}
+                  </button>
+                )}
               </span>
             )}
           </div>
