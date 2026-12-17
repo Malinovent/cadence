@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Block, Category, Task } from "../lib/model";
+import type { PushDevice } from "../sync/usePushState";
 import type { CadenceActions } from "../state/useCadence";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
@@ -20,6 +21,8 @@ type Props = {
   onMoveToDay: (day: number) => void; // touch only: day chips
   /** the app's sign-in page: the reminder row offers it when there is no account */
   onSignIn: () => void;
+  /** this device's notification state, read once by App */
+  device: PushDevice;
   actions: Pick<CadenceActions, "updateBlock" | "addTag" | "removeTag" | "attachTask" | "detachTask">;
 };
 
@@ -33,6 +36,7 @@ export default function BlockEditor({
   onDelete,
   onMoveToDay,
   onSignIn,
+  device,
   actions,
 }: Props) {
   const { m } = useI18n();
@@ -112,7 +116,7 @@ export default function BlockEditor({
         })}
       </div>
       {/* a reminder for this block, and the block's tasks with the open ones to add to it */}
-      <BlockRemind block={p} actions={actions} onSignIn={onSignIn} />
+      <BlockRemind block={p} actions={actions} device={device} onSignIn={onSignIn} />
       <BlockTasks block={p} cats={cats} tasks={tasks} weeks={weeks} actions={actions} />
       <div style={S.editActions}>
         <button

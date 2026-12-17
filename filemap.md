@@ -57,9 +57,10 @@
 - `src/lib/guardrail.ts` — S1.2 guardrails: `Limit` type, `parseLimit`, `floorFromTarget`, `legacyTarget`, `changeKind`, `balance`, wording (`fmtH`, `limitLabel`, `balanceLabel`, `balanceNote`), `barGeometry`
 - `src/lib/buffer.test.ts` — tests for buffer blocks across actions, drops, stats and normalizeData
 - `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens; `firstFreeStart` (keyboard add from a day header)
-- `src/lib/blockAria.ts` — a placed block's accessible name for keyboard and screen readers ("Rest, Mon · 9am–10am, done")
+- `src/lib/blockWho.ts` — the areas a block is in, as one phrase ("Rest and People"); shared by `blockAria.ts` and `remind.ts`
+- `src/lib/blockAria.ts` — a placed block's accessible name for keyboard and screen readers ("Rest, Mon · 9am–10am, reminder: 25 minutes before, done"); the only place a block's reminder is spoken, since the bell is for the eye
 - `src/lib/remind.ts` — block reminders: when one is due as a real moment (`remindAt`, right across a daylight-saving change), its wording (`remindLabel`, `remindText`), the presets, and every reminder still to come (`dueReminders`)
-- `src/lib/remindUi.ts` — what the "Remind me" control and the Settings row show: `remindControl` and `remindDevice` (the switch reads on only when this device can actually receive a reminder; every other state names its own sentence), `parseLead` (0–1440, null for nothing typed), `isCustomLead`, `REMIND_DEFAULT`
+- `src/lib/remindUi.ts` — what the "Remind me" control and the Settings row show: `remindControl` and `remindDevice` (the switch reads on only when this device can actually receive a reminder; every other state names its own sentence), `remindBell` (lit only where a reminder can arrive), `noteKey` (the denied sentence names the browser or the phone), `turnOnRemind` (the tap: asks, stores a lead time only once ready, never throws), `parseLead` (0–1440, null for nothing typed), `isCustomLead`, `REMIND_DEFAULT`
 - `src/lib/words.ts` — S1.9 the English wording of src/lib (`LibWords`, `LIB_EN`), passed to the lib's text functions
 - `src/lib/words.fr.ts` — S1.9 the same in Canadian French (`LIB_FR`)
 - `src/lib/describe.ts` — S1.10 neutral sentences about last week's ticked time per area
@@ -109,6 +110,7 @@
 - `src/sync/engine.ts` — framework-free sync orchestration over an injected `SyncClient` + store: session, pull triggers, debounced single-flight push, status, conflict; `engine.test.ts` (fake backend, fake timers)
 - `src/sync/pushDevice.ts` — this device's push side, not behind Pro: `pushState` (never asks; `signed-out` without an account), `askAndSubscribe` (from a tap; registers the endpoint row, rotates a pre-existing endpoint once if another account holds it; client injected as a trailing parameter), `dropDevice` (sign-out: row and subscription together); `pushDevice.test.ts` (stubbed browser APIs, fake Supabase)
 - `src/sync/reminders.ts` — the reminder upload lane: `createReminderLane` (start/stop/refresh) sends this device's `dueReminders` to `set_reminders` keyed by its push endpoint; triggers are start, a debounced store change, page visible and `refresh()`; needs an account, never Pro, never touches `engine.ts`; a "not your device" refusal (`isEndpointNotRegistered`) re-registers once via `askAndSubscribe` and retries once; every other failure is reported through `reminderUpload.ts` so the switch can say so; `reminders.test.ts` (fake client, injected push side, fake timers)
+- `src/sync/usePushState.ts` — what this device can do about notifications, read once per app mount and shared by every bell, the block switch and the Settings row (`PushDevice`: the state, what a tap learned, and a re-read)
 - `src/sync/reminderUpload.ts` — whether this device's reminders are reaching the server: the lane writes it, the block switch and the Settings row read it (`useReminderUpload`)
 - `src/sync/useReminders.ts` — React hook: one lane per mount, calls `refresh()` when `useNow`'s day changes
 - `src/sync/useSync.ts` — React hook: one engine per mount, DOM triggers (visibility, online/offline), state + actions for the UI
@@ -139,7 +141,7 @@
 - `src/components/WeekBar.tsx` — above the grid: Week 1 / Week 2 switch, compact balanced weeks card, "Show areas and tasks" when the panel is hidden
 - `src/components/WeekFooter.tsx` — below the grid: templates, save current week, starter weeks (S1.8), roll forward
 - `src/components/WeekGrid.tsx` — day grid (`rowH` and `days` props; `phone` prop: Mon–Sun day strip instead of the head row, 52px time column, swipe to change day), drop preview / tag highlight, current-time line and clock tag, tap-to-place, block taps and right-click
-- `src/components/Block.tsx` — one placed block (states, gradient ring, round done tick, done tint, a bell when a reminder is set, Now ring + minutes left, press/lift/tag-target looks, mouse edge handles, touch grips)
+- `src/components/Block.tsx` — one placed block (states, gradient ring, round done tick, done tint, a bell when a reminder is set, faded where this device can't receive it, Now ring + minutes left, press/lift/tag-target looks, mouse edge handles, touch grips)
 - `src/components/BlockEditor.tsx` — inline title/description/tags editor (desktop, tablet), a reminder switch, tasks to add or take out; touch-only day chips and delete; the title takes the cursor only with a mouse
 - `src/components/BlockSheet.tsx` — phone: a block in a floating sheet (day and time, Delete, Done on top; 44 px controls, a reminder switch; rides above the keyboard)
 - `src/components/BlockRemind.tsx` — "Remind me" on a block, shared by the popup and the sheet: the switch (its tap is what asks for permission and registers this device), the lead-time picker with a custom minutes field, and a plain sentence whenever this device can't receive one

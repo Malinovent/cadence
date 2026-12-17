@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { Block } from "../lib/model";
 import { REMIND_PRESETS, remindLabel } from "../lib/remind";
-import { isCustomLead, parseLead, REMIND_DEFAULT, REMIND_MAX, remindControl } from "../lib/remindUi";
-import { askAndSubscribe, pushState, type PushState } from "../sync/pushDevice";
+import { isCustomLead, noteKey, parseLead, REMIND_DEFAULT, REMIND_MAX, remindControl, turnOnRemind } from "../lib/remindUi";
+import { askAndSubscribe, pushState } from "../sync/pushDevice";
 import { useReminderUpload } from "../sync/reminderUpload";
+import type { PushDevice } from "../sync/usePushState";
 import type { CadenceActions } from "../state/useCadence";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
@@ -11,6 +12,8 @@ import { useI18n } from "../i18n/I18nProvider";
 type Props = {
   block: Block;
   actions: Pick<CadenceActions, "updateBlock">;
+  /** this device's notification state, read once by App and shared with the bells on the grid */
+  device: PushDevice;
   big?: boolean; // the phone sheet: 44px rows
   /** Settings → Sync → Sign in: the app's sign-in page, the only thing that helps with no account */
   onSignIn: () => void;
@@ -18,10 +21,6 @@ type Props = {
 
 const off = (disabled: boolean) => (disabled ? { opacity: 0.5, cursor: "default" } : {});
 const CUSTOM = "custom";
-
-// pushState() answers for itself and does not throw; a rejection all the same must not go unhandled,
-// and leaves the state unknown — a disabled switch that claims nothing — rather than a guess.
-const WARN = "could not read this device's notification state";
 
 /**
  * "Remind me" on a block (JP, 2026-12-16): a switch, then at the start or a number of minutes
@@ -31,61 +30,40 @@ const WARN = "could not read this device's notification state";
  * silence as success; every other state says plainly what it is and what would help. Turning it on
  * is the tap that asks for permission and registers this device — a tap, because that is the only
  * thing a browser will show its prompt for, and because this device may hold a subscription that
- * belongs to another account, which only asking again repairs.
+ * belongs to another account, which only asking again repairs. The decision itself is
+ * `turnOnRemind`, in src/lib, where it is tested.
  */
-export default function BlockRemind({ block: p, actions, big, onSignIn }: Props) {
+export default function BlockRemind({ block: p, actions, device, big, onSignIn }: Props) {
   const { m } = useI18n();
   const upload = useReminderUpload();
-  const [push, setPush] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   // the minutes field: whether the person asked for one, and what it shows while it is typed in
   const [custom, setCustom] = useState(false);
   const [typed, setTyped] = useState(() => String(p.remind ?? REMIND_DEFAULT));
-  // read once when the row opens; the tap below is the only thing that changes it. The flag is
-  // armed here, not at the first render: a remount (React's strict mode does one) must read again.
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    void pushState()
-      .then((s) => {
-        if (alive.current) setPush(s);
-      })
-      .catch((e) => console.warn(WARN, e));
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  const noteId = useId();
 
-  const ui = remindControl(p.remind, push, upload);
+  const ui = remindControl(p.remind, device.push, upload);
   // a lead time that is not one of the presets has to show in the field, asked for or not
   const showCustom = p.remind !== undefined && (custom || isCustomLead(p.remind));
 
   const turnOn = async () => {
     setBusy(true);
-    let next: PushState | null;
-    try {
-      next = await askAndSubscribe();
-    } catch (e) {
-      // Notification.requestPermission() can reject; it must not surface as an unhandled rejection,
-      // and the switch must not be left reading on. Ask this device again instead of guessing.
-      console.warn("reminders could not be turned on", e);
-      next = await pushState().catch((err) => (console.warn(WARN, err), null));
-    }
-    if (!alive.current) return;
+    const r = await turnOnRemind(p.remind, { ask: askAndSubscribe, read: pushState });
+    if (r.error) console.warn("reminders could not be turned on", r.error);
     setBusy(false);
-    setPush(next);
-    if (next?.kind !== "ready") return;
-    // a lead time this block already carries is kept: it was chosen on a device that could receive
-    const mins = p.remind ?? REMIND_DEFAULT;
-    actions.updateBlock(p.id, { remind: mins });
+    device.setPush(r.push);
+    if (r.remind === undefined) return;
+    actions.updateBlock(p.id, { remind: r.remind });
     // the picker opens on what was just stored, never on what an earlier turn of the switch left
     setCustom(false);
-    setTyped(String(mins));
+    setTyped(String(r.remind));
   };
 
   const setLead = (mins: number) => actions.updateBlock(p.id, { remind: mins });
   const disabled = !ui.enabled || busy;
-  const note = ui.note && m.editor[ui.note];
+  // aria-disabled, not disabled: a disabled button leaves the tab order, taking the sentence that
+  // explains why it is unavailable out of a keyboard user's reach
+  const note = ui.note && m.editor[noteKey(ui.note, !!big)];
   const noteStyle = big ? { ...S.tplEmpty, fontSize: 13, marginTop: 6 } : { ...S.tplEmpty, marginTop: 3 };
 
   return (
@@ -94,8 +72,10 @@ export default function BlockRemind({ block: p, actions, big, onSignIn }: Props)
         <button
           type="button"
           aria-pressed={ui.on}
-          disabled={disabled}
+          aria-disabled={disabled}
+          aria-describedby={note ? noteId : undefined}
           onClick={() => {
+            if (disabled) return;
             if (ui.on) actions.updateBlock(p.id, { remind: undefined });
             else void turnOn();
           }}
@@ -140,7 +120,9 @@ export default function BlockRemind({ block: p, actions, big, onSignIn }: Props)
               type="number"
               min={0}
               max={REMIND_MAX}
-              step={5}
+              // every whole minute is stored, so every whole minute is valid: a step of 5 would have
+              // the browser call 7 invalid while parseLead accepts it
+              step={1}
               inputMode="numeric"
               aria-label={m.editor.remindMinutes}
               value={typed}
@@ -160,7 +142,7 @@ export default function BlockRemind({ block: p, actions, big, onSignIn }: Props)
         )}
       </div>
       {note && (
-        <div style={noteStyle}>
+        <div id={noteId} style={noteStyle}>
           {note}{" "}
           {ui.signIn && (
             <button type="button" style={S.textLink} onClick={onSignIn}>

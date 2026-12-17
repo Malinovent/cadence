@@ -72,6 +72,48 @@ export const remindControl = (
   }
 };
 
+/**
+ * The bell on a block: shown only when a reminder is set, and dimmed whenever this device cannot
+ * receive it. The bell is the only sign of a reminder visible without opening anything, so it must
+ * not promise what the switch inside correctly refuses.
+ */
+export const remindBell = (remind: number | undefined, push: PushState | null): "on" | "dim" | null =>
+  remind === undefined ? null : push?.kind === "ready" ? "on" : "dim";
+
+/**
+ * "Notifications are off for Rebalance in your phone's settings" is only true where there is a phone
+ * to hold: the desktop popup and the phone sheet need different words for the same kind. Only this
+ * one differs — `remindNeedsInstall` can arise nowhere but an iPhone.
+ */
+export const noteKey = (note: RemindNote, phone: boolean): RemindNote | "remindDeniedPhone" =>
+  phone && note === "remindDenied" ? "remindDeniedPhone" : note;
+
+/** Turning the switch on, with this device's side injected (the lane does the same with its own). */
+export type TurnOnDeps = {
+  /** askAndSubscribe: a tap, because a browser shows its prompt for nothing else */
+  ask: () => Promise<PushState>;
+  /** pushState: what this device says after an ask that threw, rather than a guess */
+  read: () => Promise<PushState>;
+};
+
+/** `remind` is set only when the ask ends `ready`; `error` is handed back, never thrown. */
+export type TurnOn = { push: PushState | null; remind?: number; error?: unknown };
+
+export const turnOnRemind = async (remind: number | undefined, d: TurnOnDeps): Promise<TurnOn> => {
+  let push: PushState | null;
+  let error: unknown;
+  try {
+    push = await d.ask();
+  } catch (e) {
+    // Notification.requestPermission() sits outside askAndSubscribe's try/catch, so a rejection comes
+    // out here. It must not become an unhandled rejection, and must not leave the switch reading on.
+    error = e;
+    push = await d.read().catch(() => null); // both gone: the state is unknown, which claims nothing
+  }
+  const out: TurnOn = push?.kind === "ready" ? { push, remind: remind ?? REMIND_DEFAULT } : { push };
+  return error === undefined ? out : { ...out, error };
+};
+
 /** Settings → Data and account: one row for this device. "on" / "off" are its own two sentences. */
 export type RemindDevice = { note: RemindNote | "on" | "off" | null; stop: boolean; signIn: boolean };
 

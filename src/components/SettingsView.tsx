@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import AccountSync, { type AccountSyncProps } from "./AccountSync";
 import SetRow from "./SetRow";
 import { downloadText } from "../lib/download";
@@ -23,8 +23,9 @@ import { readDoneStyle, writeDoneStyle } from "../state/doneStylePrefs";
 import { DONE_STYLES, SOFT_TINT, SOLID_TEXT, SOLID_TEXT_SOFT, SOLID_TICK, type DoneStyle } from "../lib/doneStyle";
 import { withAlpha } from "../lib/gesture";
 import { remindDevice } from "../lib/remindUi";
-import { dropDevice, pushState, type PushState } from "../sync/pushDevice";
+import { dropDevice } from "../sync/pushDevice";
 import { useReminderUpload } from "../sync/reminderUpload";
+import type { PushDevice } from "../sync/usePushState";
 import type { Category } from "../lib/model";
 import { fmtDur } from "../lib/time";
 import { AreaIconView } from "./AreaIconView";
@@ -68,6 +69,7 @@ export default function SettingsView({
   dayHours,
   onDayHours,
   onResetStats,
+  device,
 }: {
   data: CadenceData;
   onReplace: (next: CadenceData) => void;
@@ -82,6 +84,8 @@ export default function SettingsView({
   onDayHours: (h: Bounds) => void;
   /** Settings → Data: clear the ticked history and balanced weeks (moved from Stats, JP 2026-11-08) */
   onResetStats: () => void;
+  /** this device's notification state, read once by App */
+  device: PushDevice;
 }) {
   const { m } = useI18n();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -216,7 +220,7 @@ export default function SettingsView({
         <div style={S.setCard}>
           {sync ? (
             <AccountSync {...sync}>
-              <RemindersRow onSignIn={sync.onSignIn} />
+              <RemindersRow device={device} onSignIn={sync.onSignIn} />
               {dataRows}
             </AccountSync>
           ) : (
@@ -287,40 +291,26 @@ function ResetStatsRow({ onReset }: { onReset: () => void }) {
  * Block reminders on this device (JP, 2026-12-16): whether it will receive them, and the way to stop
  * them here. Not behind Pro — reminders need an account, nothing more — so it sits by Sync, not in it.
  */
-const READ_FAILED = "could not read this device's notification state";
-
-function RemindersRow({ onSignIn }: { onSignIn: () => void }) {
+function RemindersRow({ device, onSignIn }: { device: PushDevice; onSignIn: () => void }) {
   const { m } = useI18n();
   const upload = useReminderUpload();
-  const [push, setPush] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
-  const alive = useRef(true);
-  // the flag is armed here, not at the first render: a remount (strict mode does one) reads again
-  useEffect(() => {
-    alive.current = true;
-    void pushState()
-      .then((s) => {
-        if (alive.current) setPush(s);
-      })
-      .catch((e) => console.warn(READ_FAILED, e));
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  const { push } = device;
 
   const { note, stop, signIn } = remindDevice(push, upload);
   const stopHere = async () => {
     if (push?.kind !== "ready" || busy) return;
     setBusy(true);
     await dropDevice(push.endpoint);
-    const next = await pushState().catch((e) => (console.warn(READ_FAILED, e), null));
-    if (!alive.current) return;
-    setPush(next);
+    device.reread(); // the bells on the grid behind this row follow the same state
     setBusy(false);
   };
   // "on" and "off" are this row's own two sentences; every other note is the one a block shows
-  const hint =
-    note === null ? undefined : note === "on" ? m.settings.remindDeviceOn : note === "off" ? m.settings.remindDeviceOff : m.editor[note];
+  const sentence =
+    note === null ? null : note === "on" ? m.settings.remindDeviceOn : note === "off" ? m.settings.remindDeviceOff : m.editor[note];
+  // This row sits right under "Not syncing: … Your weeks stay on this device." A free account's
+  // weeks do stay; a reminder's title and time do not, and this is the screen that sentence is on.
+  const hint = !sentence ? undefined : stop ? `${sentence} ${m.editor.remindLeaves}` : sentence;
   return (
     <SetRow label={m.settings.remindTitle} hint={hint}>
       {stop && (

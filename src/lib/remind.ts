@@ -4,7 +4,7 @@
 // daylight-saving change; the constructor also carries a negative minute count into the day before.
 import type { WeekIndex } from "./actions";
 import { addDays, mondayOf } from "./balancedWeeks";
-import { blockWho } from "./blockAria";
+import { blockWho } from "./blockWho";
 import type { Block, CadenceData, Category } from "./model";
 import { fmtDur } from "./time";
 import { LIB_EN, type LibWords } from "./words";

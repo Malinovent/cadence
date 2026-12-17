@@ -4,6 +4,7 @@ import { AreaMark } from "./AreaIconView";
 import { withAlpha } from "../lib/gesture";
 import type { Block, Category, Task } from "../lib/model";
 import { blockWhen } from "../lib/sheet";
+import type { PushDevice } from "../sync/usePushState";
 import type { CadenceActions } from "../state/useCadence";
 import { useKeyboard } from "../state/useKeyboard";
 import { ink, paper, S } from "../styles";
@@ -21,6 +22,8 @@ type Props = {
   onMoveToDay: (day: number) => void;
   /** the app's sign-in page: the reminder row offers it when there is no account */
   onSignIn: () => void;
+  /** this device's notification state, read once by App */
+  device: PushDevice;
   actions: Pick<CadenceActions, "updateBlock" | "addTag" | "removeTag" | "attachTask" | "detachTask">;
 };
 
@@ -55,6 +58,7 @@ export default function BlockSheet({
   onDelete,
   onMoveToDay,
   onSignIn,
+  device,
   actions,
 }: Props) {
   const { m } = useI18n();
@@ -171,7 +175,7 @@ export default function BlockSheet({
             </div>
           </div>
           {/* the switch names itself, so it needs no section label of its own */}
-          <BlockRemind block={p} actions={actions} onSignIn={onSignIn} big />
+          <BlockRemind block={p} actions={actions} device={device} onSignIn={onSignIn} big />
           <BlockTasks block={p} cats={cats} tasks={tasks} weeks={weeks} actions={actions} big />
         </div>
       </div>

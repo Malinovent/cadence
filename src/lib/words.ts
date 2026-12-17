@@ -62,7 +62,7 @@ export type LibWords = {
   };
   now: { left: (dur: string) => string };
   /** keyboard & screen readers: the spoken name of a placed block (blockAria.ts) */
-  blockAria: { done: string; and: string };
+  blockAria: { done: string; and: string; remind: (lead: string) => string };
   /** block reminders (remind.ts): the lead time and the notification's sentence */
   remind: {
     atStart: string;
@@ -150,7 +150,7 @@ export const LIB_EN: LibWords = {
   now: {
     left: (d) => `${d} left`,
   },
-  blockAria: { done: "done", and: "and" },
+  blockAria: { done: "done", and: "and", remind: (lead) => `reminder: ${lead}` },
   remind: {
     atStart: "At the start",
     minutes: (n) => `${n} ${n === 1 ? "minute" : "minutes"}`,

@@ -40,11 +40,11 @@ describe("French and English catalogues", () => {
       expect(typeof cat.editor.remindWhen).toBe("string");
       expect(typeof cat.editor.remindCustom).toBe("string");
       expect(typeof cat.editor.remindMinutes).toBe("string");
-      expect(typeof cat.editor.remindOn).toBe("string");
       expect(typeof cat.editor.remindNeedsAccount).toBe("string");
       expect(typeof cat.editor.remindSignIn).toBe("string");
       expect(typeof cat.editor.remindNeedsInstall).toBe("string");
       expect(typeof cat.editor.remindDenied).toBe("string");
+      expect(typeof cat.editor.remindDeniedPhone).toBe("string");
       expect(typeof cat.editor.remindUnsupported).toBe("string");
       expect(typeof cat.editor.remindNotReaching).toBe("string");
       expect(typeof cat.editor.remindLeaves).toBe("string");

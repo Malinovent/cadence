@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { normalizeData } from "./model";
 import type { PushState } from "../sync/pushDevice";
-import { parseLead, REMIND_DEFAULT, REMIND_MAX, isCustomLead, remindControl, remindDevice } from "./remindUi";
+import {
+  isCustomLead,
+  noteKey,
+  parseLead,
+  REMIND_DEFAULT,
+  REMIND_MAX,
+  remindBell,
+  remindControl,
+  remindDevice,
+  turnOnRemind,
+} from "./remindUi";
 
 const READY: PushState = { kind: "ready", endpoint: "https://push.test/e1" };
 
@@ -28,7 +38,13 @@ describe("the Remind me switch", () => {
 
   it("reads off on a device that was never asked, even when the block already has a reminder", () => {
     // the reminder came from another device: nothing arrives here until this one subscribes
-    expect(remindControl(25, { kind: "askable" }, "idle")).toMatchObject({ on: false, enabled: true, picker: false });
+    expect(remindControl(25, { kind: "askable" }, "idle")).toEqual({
+      on: false,
+      enabled: true,
+      picker: false,
+      note: null,
+      signIn: false,
+    });
   });
 
   it("reads off and cannot be tapped while this device's state is still unknown", () => {
@@ -150,5 +166,86 @@ describe("the lead time someone types", () => {
     expect(isCustomLead(15)).toBe(false);
     expect(isCustomLead(60)).toBe(false);
     expect(isCustomLead(REMIND_DEFAULT)).toBe(false);
+  });
+});
+
+describe("the bell on the block", () => {
+  it("is not there at all without a reminder, whatever this device can do", () => {
+    expect(remindBell(undefined, READY)).toBe(null);
+    expect(remindBell(undefined, { kind: "denied" })).toBe(null);
+  });
+
+  it("is lit only where a reminder can actually arrive", () => {
+    expect(remindBell(25, READY)).toBe("on");
+  });
+
+  it("is dimmed on every device that cannot receive one, and while that is still unknown", () => {
+    for (const kind of ["askable", "denied", "needs-install", "unsupported", "signed-out"] as const)
+      expect(remindBell(25, { kind } as PushState)).toBe("dim");
+    expect(remindBell(25, null)).toBe("dim");
+  });
+});
+
+describe("a sentence that names the wrong device", () => {
+  it("sends a phone to its settings and everything else to the browser's", () => {
+    expect(noteKey("remindDenied", true)).toBe("remindDeniedPhone");
+    expect(noteKey("remindDenied", false)).toBe("remindDenied");
+  });
+
+  it("leaves every other sentence alone on both surfaces", () => {
+    for (const note of ["remindNeedsAccount", "remindNeedsInstall", "remindUnsupported", "remindNotReaching"] as const) {
+      expect(noteKey(note, true)).toBe(note);
+      expect(noteKey(note, false)).toBe(note);
+    }
+  });
+});
+
+describe("turning the switch on", () => {
+  const deps = (ask: () => Promise<PushState>, read: () => Promise<PushState> = async () => ({ kind: "askable" })) => {
+    const calls: string[] = [];
+    return {
+      calls,
+      d: {
+        ask: () => (calls.push("ask"), ask()),
+        read: () => (calls.push("read"), read()),
+      },
+    };
+  };
+
+  it("asks this device rather than only reading it, and stores a lead time once it reads ready", async () => {
+    const { calls, d } = deps(async () => READY);
+    expect(await turnOnRemind(undefined, d)).toEqual({ push: READY, remind: REMIND_DEFAULT });
+    expect(calls).toEqual(["ask"]); // a read alone would never repair a device registered elsewhere
+  });
+
+  it("keeps the lead time the block already carries instead of starting over", async () => {
+    const { d } = deps(async () => READY);
+    expect(await turnOnRemind(25, d)).toEqual({ push: READY, remind: 25 });
+  });
+
+  it("stores nothing when the ask ends in any state but ready", async () => {
+    for (const kind of ["askable", "denied", "needs-install", "unsupported", "signed-out"] as const) {
+      const { d } = deps(async () => ({ kind }) as PushState);
+      expect(await turnOnRemind(25, d)).toEqual({ push: { kind } });
+    }
+  });
+
+  it("catches a throw from the ask, reads this device instead of guessing, and stores nothing", async () => {
+    const boom = new Error("permission prompt rejected");
+    const { calls, d } = deps(
+      () => Promise.reject(boom),
+      async () => ({ kind: "denied" }),
+    );
+    expect(await turnOnRemind(25, d)).toEqual({ push: { kind: "denied" }, error: boom });
+    expect(calls).toEqual(["ask", "read"]);
+  });
+
+  it("claims no state at all when the ask throws and the read fails too", async () => {
+    const boom = new Error("gone");
+    const { d } = deps(
+      () => Promise.reject(boom),
+      () => Promise.reject(new Error("also gone")),
+    );
+    expect(await turnOnRemind(25, d)).toEqual({ push: null, error: boom });
   });
 });

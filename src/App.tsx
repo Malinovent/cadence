@@ -53,6 +53,7 @@ import { useCadence } from "./state/useCadence";
 import { useIsPhone } from "./state/useIsPhone";
 import { useNow } from "./state/useNow";
 import { useReminders } from "./sync/useReminders";
+import { usePushState } from "./sync/usePushState";
 import { useSync } from "./sync/useSync";
 import { playSound, unlockSoundOnFirstGesture } from "./state/sound";
 import { readDayHours, writeDayHours } from "./state/dayHoursPrefs";
@@ -74,6 +75,9 @@ export default function App() {
   const { data, actions, store } = useCadence();
   // Supabase sync (no-op when not configured): header status, Settings "Account & sync", conflict banner
   const sync = useSync(store);
+  // what this device can do about notifications: read once here, shared by every bell on the grid,
+  // the switch in a block's editor or sheet, and the Settings row (src/sync/usePushState.ts)
+  const pushDevice = usePushState();
   const { m, lang } = useI18n();
   const earlyBird = useEarlyBird(sync.session?.email ?? null); // S1.11
   const [view, setView] = useState<View>("calendar");
@@ -616,6 +620,7 @@ export default function App() {
                 actions={live}
                 onMoveToDay={onMoveToDay}
                 onSignIn={() => setSignInAsked(true)}
+                device={pushDevice}
                 onEmptyTap={setSlotTap}
                 slotMark={slotTap}
                 bounds={bounds}
@@ -683,6 +688,7 @@ export default function App() {
           }}
           onMoveToDay={(day) => onMoveToDay(editingBlock, day)}
           onSignIn={() => setSignInAsked(true)}
+          device={pushDevice}
           actions={live}
         />
       )}
@@ -705,6 +711,7 @@ export default function App() {
           data={data}
           onReplace={onReplace}
           sync={sync.configured ? { ...sync, onSignIn: () => setSignInAsked(true) } : null}
+          device={pushDevice}
           earlyBird={earlyBird}
           onReplayIntro={onb.replay}
           dayHours={dayHours}

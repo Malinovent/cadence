@@ -12,6 +12,7 @@ import { blockTasks, singleTaskOf } from "../lib/tasks";
 import { canAddAt, firstFreeStart, type SlotTap } from "../lib/slotMenu";
 import { fmtClock, isNowBlock, minutesLeft, nowLineTop, nowPoint } from "../lib/now";
 import { fmtTime } from "../lib/time";
+import type { PushDevice } from "../sync/usePushState";
 import type { CadenceActions } from "../state/useCadence";
 import { ink, line, paper, paper2, S } from "../styles";
 import { useNow } from "../state/useNow";
@@ -60,6 +61,8 @@ type Props = {
   onMoveToDay?: (p: BlockT, day: number) => void; // editor day chips (default: moveBlock)
   /** the app's sign-in page: the block editor's reminder row offers it when there is no account */
   onSignIn: () => void;
+  /** this device's notification state, read once by App: the bell on a block follows it */
+  device: PushDevice;
   onEmptyTap?: (tap: SlotTap) => void; // S1.6: tap on empty time with nothing armed
   slotMark?: { day: number; start: number } | null; // S1.6: the slot the add window is for
   bounds?: Bounds; // the hours shown (Settings → Your day, widened to hold every block); 7:00–23:00
@@ -86,6 +89,7 @@ export default function WeekGrid({
   narrow = false,
   onMoveToDay: onMoveToDayProp,
   onSignIn,
+  device,
   onEmptyTap,
   slotMark,
   bounds = DEFAULT_BOUNDS,
@@ -276,6 +280,7 @@ export default function WeekGrid({
                   minsLeft={isNowBlock(p, week, point) ? minutesLeft(p, point) : null}
                   onMoveToDay={onMoveToDay}
                   onSignIn={onSignIn}
+                  device={device}
                   actions={actions}
                   todos={singleTaskOf(tasks, p) ? [] : blockTasks(tasks, p.id)}
                   onToggleTask={(id) => actions.toggleTask(id)}

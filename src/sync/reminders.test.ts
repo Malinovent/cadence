@@ -373,6 +373,7 @@ describe("whether this device's reminders are reaching the server", () => {
   });
 
   it("claims nothing on a device that is not subscribed, and nothing after the lane stops", async () => {
+    setReminderUpload("sent"); // whatever an earlier device left behind must not stand
     current = { kind: "askable" };
     startLane();
     await settle();

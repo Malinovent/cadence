@@ -5,6 +5,8 @@ import type { InteractionEngine } from "../interaction/engine";
 import { AreaIconView } from "./AreaIconView";
 import { blockText, narrowTick, tallerThan } from "../lib/dayview";
 import { blockBox, GRIP_MIN_WIDTH, GRIP_SPAN, gripZones, withAlpha } from "../lib/gesture";
+import { remindBell } from "../lib/remindUi";
+import type { PushDevice } from "../sync/usePushState";
 import type { Block as BlockT, Category, Task } from "../lib/model";
 import { fmtLeft } from "../lib/now";
 import { fmtDur, fmtTime } from "../lib/time";
@@ -18,8 +20,12 @@ import { useI18n } from "../i18n/I18nProvider";
 
 export type ResizeEdge = "top" | "bottom";
 
-/** A reminder is set on this block: a small bell, in the block's own colour. */
-const Bell = ({ size, label }: { size: number; label: string }) => (
+/**
+ * A reminder is set on this block: a small bell, in the block's own colour, faded when this device
+ * cannot receive it. The block's accessible name says the reminder in words (blockAriaLabel), and a
+ * non-focusable image inside a button adds nothing to that name, so the bell is hidden from readers.
+ */
+const Bell = ({ size, dim }: { size: number; dim: boolean }) => (
   <svg
     width={size}
     height={size}
@@ -29,9 +35,8 @@ const Bell = ({ size, label }: { size: number; label: string }) => (
     strokeWidth="1.8"
     strokeLinecap="round"
     strokeLinejoin="round"
-    role="img"
-    aria-label={label}
-    style={{ flexShrink: 0 }}
+    aria-hidden="true"
+    style={{ flexShrink: 0, opacity: dim ? 0.4 : undefined }}
   >
     <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10.5 20a2 2 0 0 0 3 0" />
   </svg>
@@ -58,6 +63,8 @@ type Props = {
   onMoveToDay: (p: BlockT, day: number) => void;
   /** the app's sign-in page: the editor's reminder row offers it when there is no account */
   onSignIn: () => void;
+  /** this device's notification state: the bell is faded where a reminder cannot arrive */
+  device: PushDevice;
   actions: Pick<CadenceActions, "addTag" | "removeTag" | "updateBlock" | "removeBlock" | "attachTask" | "detachTask">;
   tasks: Task[]; // all of them: the popup lists the open ones to add
   weeks: [BlockT[], BlockT[]];
@@ -90,6 +97,7 @@ export default function Block({
   minsLeft,
   onMoveToDay,
   onSignIn,
+  device,
   actions,
   todos,
   onToggleTask,
@@ -102,7 +110,7 @@ export default function Block({
   const colors = buffer ? [BUFFER_COLOR] : cats.length ? cats.map((c) => c.color) : ["#999"];
   const { top, height } = blockBox(p.start, p.mins, rowH, dayStart);
   const named = !!p.label;
-  const remindOn = p.remind !== undefined; // a reminder is set: the block wears a small bell
+  const bell = remindBell(p.remind, device.push); // null, lit, or faded where nothing can arrive
   const baseColor = colors[0];
   const multi = colors.length > 1;
   // Settings → Done blocks (JP, 2026-11-08): "solid" fills a ticked block with its colour and white
@@ -297,7 +305,7 @@ export default function Block({
             {!buffer && narrowTick(height, rowH, cats.length) && (
               // the bell shares the tick's row: the room under the area marks is measured once, there
               <span style={{ ...S.pipRow, alignItems: "center", gap: 3 }}>
-                {remindOn && <Bell size={10} label={m.editor.remindOn} />}
+                {bell && <Bell size={10} dim={bell === "dim"} />}
                 <button
                   type="button"
                   className="cadence-tick"
@@ -344,7 +352,7 @@ export default function Block({
               )}
             </span>
             <div style={S.placedTopRight}>
-              {remindOn && <Bell size={11} label={m.editor.remindOn} />}
+              {bell && <Bell size={11} dim={bell === "dim"} />}
               <span style={{ ...S.placedDur, color: solidText ? SOLID_TEXT_SOFT : isNow ? ink : baseColor }}>
                 {minsLeft !== null && !nowRoom ? `${m.block.now} · ${fmtLeft(minsLeft, m.lib)}` : fmtDur(p.mins, lang)}
               </span>
@@ -389,6 +397,7 @@ export default function Block({
             }}
             onMoveToDay={(day) => onMoveToDay(p, day)}
             onSignIn={onSignIn}
+            device={device}
             actions={actions}
           />
         ) : (

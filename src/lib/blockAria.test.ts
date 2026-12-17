@@ -42,6 +42,26 @@ describe("blockAriaLabel", () => {
     expect(blockAriaLabel(blk({ catIds: ["gone"] }), cats)).toBe("?, Mon · 9am–10am");
   });
 
+  // the bell on the block is for the eye only (a non-focusable image inside a button adds nothing to
+  // its name), so this is the only place a reminder is spoken
+  it("names a reminder and the lead time it was set to", () => {
+    expect(blockAriaLabel(blk({ remind: 25 }), cats)).toBe("Rest, Mon · 9am–10am, reminder: 25 minutes before");
+    expect(blockAriaLabel(blk({ remind: 0 }), cats)).toBe("Rest, Mon · 9am–10am, reminder: At the start");
+    expect(blockAriaLabel(blk({ remind: 90 }), cats)).toBe("Rest, Mon · 9am–10am, reminder: 1.5h before");
+    expect(blockAriaLabel(blk({ remind: 15, done: true }), cats)).toBe(
+      "Rest, Mon · 9am–10am, reminder: 15 minutes before, done",
+    );
+  });
+
+  it("says nothing about a reminder on a block that has none", () => {
+    expect(blockAriaLabel(blk(), cats)).not.toMatch(/reminder/);
+    expect(blockAriaLabel(blk({ remind: undefined }), cats)).toBe("Rest, Mon · 9am–10am");
+  });
+
+  it("speaks the reminder in French too", () => {
+    expect(blockAriaLabel(blk({ remind: 25 }), cats, LIB_FR)).toBe("Rest, lun. · 9 h–10 h, rappel : 25 minutes avant");
+  });
+
   it("speaks French", () => {
     expect(blockAriaLabel(blk({ catIds: ["work"], done: true, day: 2, start: 810, mins: 90 }), cats, LIB_FR)).toBe(
       "Work, mer. · 13 h 30–15 h, fait",

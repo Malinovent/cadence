@@ -109,11 +109,12 @@ export const en = {
     remindWhen: "When",
     remindCustom: "Custom…",
     remindMinutes: "minutes before",
-    remindOn: "Reminder set",
     remindNeedsAccount: "Reminders need an account",
     remindSignIn: "Sign in",
     remindNeedsInstall: `Add ${APP_NAME} to your Home Screen to get reminders`,
-    remindDenied: `Notifications are off for ${APP_NAME} in your phone’s settings`,
+    // the desktop popup and the phone sheet reach for different settings: `noteKey` picks
+    remindDenied: `Notifications are off for ${APP_NAME} in your browser settings`,
+    remindDeniedPhone: `Notifications are off for ${APP_NAME} in your phone’s settings`,
     remindUnsupported: "This browser can’t receive reminders",
     remindNotReaching: "This device can’t reach your account, so these reminders may not arrive.",
     // sync says weeks stay on this device, and they do; a reminder is not a week (JP, 2026-12-16)
