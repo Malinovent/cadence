@@ -3,27 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./client", () => ({ supabase: null }));
 
-import { askAndSubscribe, dropDevice, pushState, urlBase64ToBytes, __setClientForTests } from "./pushDevice";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { askAndSubscribe, dropDevice, pushState, urlBase64ToBytes } from "./pushDevice";
 
 const KEY = "BPhY-_x0"; // base64url, 6 bytes once decoded
 const KEY_BYTES = [4, 248, 88, 251, 252, 116]; // BPhY-_x0 decoded
 const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15";
 
 type FakeSub = { endpoint: string; toJSON: () => unknown; unsubscribe: () => Promise<boolean> };
-const mkSub = (endpoint: string, sub: { current: FakeSub | null }): FakeSub => ({
+const mkSub = (endpoint: string, sub: { current: FakeSub | null }, unsubOk = true): FakeSub => ({
   endpoint,
   toJSON: () => ({ endpoint, keys: { p256dh: "P-" + endpoint, auth: "A-" + endpoint } }),
   unsubscribe: async () => {
-    sub.current = null;
-    return true;
+    if (unsubOk) sub.current = null;
+    return unsubOk;
   },
 });
 
 // a stand-in service worker: subscribe() hands out endpoint-1, endpoint-2, ... like a browser would after unsubscribe()
-function stubBrowser(opts: { permission?: NotificationPermission; request?: NotificationPermission; existing?: string } = {}) {
+function stubBrowser(opts: { permission?: NotificationPermission; request?: NotificationPermission; existing?: string; stuck?: boolean } = {}) {
   const sub: { current: FakeSub | null } = { current: null };
   let n = 0;
-  if (opts.existing) sub.current = mkSub(opts.existing, sub);
+  if (opts.existing) sub.current = mkSub(opts.existing, sub, !opts.stuck);
   const subscribe = vi.fn(async (o: unknown) => (void o, (sub.current = mkSub(`https://push.test/e${++n}`, sub))));
   const reg = { pushManager: { getSubscription: async () => sub.current, subscribe } };
   vi.stubGlobal("navigator", {
@@ -42,171 +43,256 @@ function stubBrowser(opts: { permission?: NotificationPermission; request?: Noti
   return { sub, subscribe, requestPermission, perm };
 }
 
-type Call = { op: string; row?: Record<string, unknown>; eq?: [string, string] };
-function fakeDb(upsertErrors: { code: string; message: string }[] = []) {
+type Call = { op: string; row?: Record<string, unknown>; opts?: unknown; eq?: [string, string] };
+type E = { code: string; message: string };
+function fakeDb(o: { upsertErrors?: E[]; session?: boolean; deleteError?: E; upsertThrows?: boolean } = {}) {
   const calls: Call[] = [];
-  const errors = [...upsertErrors];
+  const errors = [...(o.upsertErrors ?? [])];
   const client = {
-    auth: { getSession: async () => ({ data: { session: { user: { id: "user-1" } } } }) },
+    auth: { getSession: async () => ({ data: { session: o.session === false ? null : { user: { id: "user-1" } } } }) },
     from: (table: string) => {
       expect(table).toBe("push_subscriptions");
       return {
-        upsert: async (row: Record<string, unknown>) => {
-          calls.push({ op: "upsert", row });
+        upsert: async (row: Record<string, unknown>, opts: unknown) => {
+          calls.push({ op: "upsert", row, opts });
+          if (o.upsertThrows) throw new Error("offline");
           return { error: errors.shift() ?? null };
         },
         delete: () => ({
           eq: async (col: string, val: string) => {
             calls.push({ op: "delete", eq: [col, val] });
-            return { error: null };
+            return { error: o.deleteError ?? null };
           },
         }),
       };
     },
   };
-  __setClientForTests(client as never);
-  return calls;
+  return { calls, c: client as unknown as SupabaseClient };
 }
 
 beforeEach(() => {
   vi.stubEnv("VITE_VAPID_PUBLIC_KEY", KEY);
-  fakeDb();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  __setClientForTests(null);
+  vi.restoreAllMocks();
 });
+
+const MINE = "https://push.test/mine";
 
 describe("pushState", () => {
   it("is unsupported without a service worker", async () => {
     stubBrowser();
     vi.stubGlobal("navigator", { userAgent: "x", maxTouchPoints: 0 });
-    expect(await pushState()).toEqual({ kind: "unsupported" });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "unsupported" });
   });
   it("is unsupported when a desktop browser has no push at all", async () => {
     stubBrowser();
-    vi.stubGlobal("Notification", undefined);
     delete (globalThis as { Notification?: unknown }).Notification;
-    expect(await pushState()).toEqual({ kind: "unsupported" });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "unsupported" });
   });
   it("is needs-install on an iPhone tab, where Notification is missing", async () => {
     stubBrowser();
     vi.stubGlobal("navigator", { ...navigator, userAgent: PHONE });
     delete (globalThis as { Notification?: unknown }).Notification;
-    expect(await pushState()).toEqual({ kind: "needs-install" });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "needs-install" });
   });
   it("is askable when permission is default", async () => {
     const b = stubBrowser({ permission: "default" });
-    expect(await pushState()).toEqual({ kind: "askable" });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "askable" });
     expect(b.requestPermission).not.toHaveBeenCalled(); // never asks
   });
   it("is askable when permission is granted but nothing is subscribed yet", async () => {
     stubBrowser({ permission: "granted" });
-    expect(await pushState()).toEqual({ kind: "askable" });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "askable" });
   });
   it("is denied when permission is denied", async () => {
     stubBrowser({ permission: "denied" });
-    expect(await pushState()).toEqual({ kind: "denied" });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "denied" });
   });
-  it("is ready with the endpoint when a subscription already exists", async () => {
-    stubBrowser({ permission: "granted", existing: "https://push.test/mine" });
-    expect(await pushState()).toEqual({ kind: "ready", endpoint: "https://push.test/mine" });
+  it("is ready with the endpoint when a subscription exists and someone is signed in", async () => {
+    stubBrowser({ permission: "granted", existing: MINE });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "ready", endpoint: MINE });
   });
   it("is denied, not ready, when permission was revoked after subscribing", async () => {
-    stubBrowser({ permission: "denied", existing: "https://push.test/mine" });
-    expect(await pushState()).toEqual({ kind: "denied" });
+    stubBrowser({ permission: "denied", existing: MINE });
+    expect(await pushState(fakeDb().c)).toEqual({ kind: "denied" });
+  });
+  // finding 1, path A: a surviving subscription with no account is not ready
+  it("is signed-out, not ready, when a granted subscription survives but nobody is signed in", async () => {
+    stubBrowser({ permission: "granted", existing: MINE });
+    expect(await pushState(fakeDb({ session: false }).c)).toEqual({ kind: "signed-out" });
+    expect(await pushState(null)).toEqual({ kind: "signed-out" });
+  });
+  it("is signed-out, not askable, when nobody is signed in and nothing is subscribed", async () => {
+    stubBrowser({ permission: "default" });
+    expect(await pushState(fakeDb({ session: false }).c)).toEqual({ kind: "signed-out" });
   });
 });
 
 describe("askAndSubscribe", () => {
-  it("subscribes with the VAPID key and stores the row", async () => {
+  it("subscribes with the VAPID key and stores the row, upserting on endpoint", async () => {
     const b = stubBrowser();
-    const calls = fakeDb();
-    const s = await askAndSubscribe();
-    expect(s).toEqual({ kind: "ready", endpoint: "https://push.test/e1" });
+    const { c, calls } = fakeDb();
+    expect(await askAndSubscribe(c)).toEqual({ kind: "ready", endpoint: "https://push.test/e1" });
     expect(b.requestPermission).toHaveBeenCalledTimes(1);
     const arg = b.subscribe.mock.calls[0][0] as { userVisibleOnly: boolean; applicationServerKey: Uint8Array };
     expect(arg.userVisibleOnly).toBe(true);
     expect(Array.from(arg.applicationServerKey)).toEqual(KEY_BYTES);
     expect(calls).toEqual([
-      { op: "upsert", row: { user_id: "user-1", endpoint: "https://push.test/e1", p256dh: "P-https://push.test/e1", auth: "A-https://push.test/e1" } },
+      {
+        op: "upsert",
+        row: { user_id: "user-1", endpoint: "https://push.test/e1", p256dh: "P-https://push.test/e1", auth: "A-https://push.test/e1" },
+        opts: { onConflict: "endpoint" },
+      },
     ]);
   });
   it("stays denied and stores nothing when the person says no", async () => {
     const b = stubBrowser({ request: "denied" });
-    const calls = fakeDb();
-    expect(await askAndSubscribe()).toEqual({ kind: "denied" });
+    const { c, calls } = fakeDb();
+    expect(await askAndSubscribe(c)).toEqual({ kind: "denied" });
     expect(b.subscribe).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
   });
   it("stays askable when the prompt is dismissed (default)", async () => {
     stubBrowser({ request: "default" });
-    const calls = fakeDb();
-    expect(await askAndSubscribe()).toEqual({ kind: "askable" });
+    const { c, calls } = fakeDb();
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
     expect(calls).toEqual([]);
   });
   it("does not ask again when permission is already denied", async () => {
     const b = stubBrowser({ permission: "denied" });
-    expect(await askAndSubscribe()).toEqual({ kind: "denied" });
+    expect(await askAndSubscribe(fakeDb().c)).toEqual({ kind: "denied" });
     expect(b.requestPermission).not.toHaveBeenCalled();
   });
-  it("a duplicate endpoint (another account's row) gets a fresh subscription and one retry", async () => {
-    const b = stubBrowser({ permission: "granted", existing: "https://push.test/old" });
-    const calls = fakeDb([{ code: "23505", message: "duplicate key value violates unique constraint" }]);
-    const s = await askAndSubscribe();
-    expect(s).toEqual({ kind: "ready", endpoint: "https://push.test/e1" });
-    expect(calls.map((c) => c.row?.endpoint)).toEqual(["https://push.test/old", "https://push.test/e1"]);
-    expect(b.sub.current?.endpoint).toBe("https://push.test/e1"); // the old subscription was dropped
-  });
-  it("also rotates on an RLS refusal, which is how an upsert onto another person's row fails", async () => {
-    stubBrowser({ permission: "granted", existing: "https://push.test/old" });
-    const calls = fakeDb([{ code: "42501", message: "new row violates row-level security policy" }]);
-    expect(await askAndSubscribe()).toEqual({ kind: "ready", endpoint: "https://push.test/e1" });
-    expect(calls).toHaveLength(2);
-  });
-  it("retries only once, then leaves this device not ready and no subscription behind", async () => {
-    const b = stubBrowser();
-    const dup = { code: "23505", message: "duplicate" };
-    const calls = fakeDb([dup, dup, dup]);
-    const s = await askAndSubscribe();
-    expect(calls).toHaveLength(2);
-    expect(s).toEqual({ kind: "askable" });
-    expect(b.sub.current).toBeNull();
-  });
-  it("does not retry on an unrelated error, and does not report ready", async () => {
-    const b = stubBrowser();
-    const calls = fakeDb([{ code: "08006", message: "connection" }]);
-    expect(await askAndSubscribe()).toEqual({ kind: "askable" });
-    expect(calls).toHaveLength(1);
-    expect(b.sub.current).toBeNull();
-  });
-  it("needs a signed-in person: nothing is subscribed or stored signed out", async () => {
-    const b = stubBrowser();
-    const calls = fakeDb();
-    __setClientForTests({ auth: { getSession: async () => ({ data: { session: null } }) } } as never);
-    expect(await askAndSubscribe()).toEqual({ kind: "askable" });
+  // finding 1, paths B and C: the surviving subscription must not read as ready without an account
+  it("is signed-out, not ready, when a subscription survives and there is no session", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const { c, calls } = fakeDb({ session: false });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "signed-out" });
     expect(b.subscribe).not.toHaveBeenCalled();
     expect(calls).toEqual([]);
+  });
+  it("is signed-out, not ready, when a subscription survives and no backend is configured", async () => {
+    stubBrowser({ permission: "granted", existing: MINE });
+    expect(await askAndSubscribe(null)).toEqual({ kind: "signed-out" });
+  });
+  // finding 1, path D: a throw must not fall back to the surviving subscription
+  it("is askable, not ready, when storing the row throws while a subscription survives", async () => {
+    stubBrowser({ permission: "granted", existing: MINE });
+    const { c } = fakeDb({ upsertThrows: true });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+  });
+  it("is askable, not ready, when the row is refused for another reason, and keeps a working subscription", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "08006", message: "connection" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toHaveLength(1);
+    expect(b.sub.current?.endpoint).toBe(MINE);
+  });
+  it("a subscription it just made, whose row was refused, is unsubscribed and never rotated", async () => {
+    const b = stubBrowser();
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "42501", message: "rls" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toHaveLength(1);
+    expect(b.subscribe).toHaveBeenCalledTimes(1);
+    expect(b.sub.current).toBeNull();
+  });
+  it("a pre-existing endpoint held by another account gets a fresh subscription and one retry", async () => {
+    const b = stubBrowser({ permission: "granted", existing: "https://push.test/old" });
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "23505", message: "duplicate key" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "ready", endpoint: "https://push.test/e1" });
+    expect(calls.map((x) => x.row?.endpoint)).toEqual(["https://push.test/old", "https://push.test/e1"]);
+    expect(b.sub.current?.endpoint).toBe("https://push.test/e1");
+  });
+  it("rotates a pre-existing endpoint on an RLS refusal too (an upsert onto a hidden row)", async () => {
+    stubBrowser({ permission: "granted", existing: "https://push.test/old" });
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "42501", message: "rls" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "ready", endpoint: "https://push.test/e1" });
+    expect(calls).toHaveLength(2);
+  });
+  it("retries only once, then leaves nothing subscribed and is not ready", async () => {
+    const b = stubBrowser({ permission: "granted", existing: "https://push.test/old" });
+    const dup = { code: "23505", message: "duplicate" };
+    const { c, calls } = fakeDb({ upsertErrors: [dup, dup, dup] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toHaveLength(2);
+    expect(b.sub.current).toBeNull();
+  });
+  it("does not go on when the old subscription would not unsubscribe", async () => {
+    const b = stubBrowser({ permission: "granted", existing: "https://push.test/old", stuck: true });
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "23505", message: "duplicate" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toHaveLength(1);
+    expect(b.subscribe).not.toHaveBeenCalled();
+  });
+  it("does not retry on an unrelated error", async () => {
+    stubBrowser();
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "08006", message: "connection" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toHaveLength(1);
+  });
+  it("does not prompt when the VAPID key is missing", async () => {
+    vi.stubEnv("VITE_VAPID_PUBLIC_KEY", "");
+    const b = stubBrowser();
+    expect(await askAndSubscribe(fakeDb().c)).toEqual({ kind: "unsupported" });
+    expect(b.requestPermission).not.toHaveBeenCalled();
+  });
+  it("never stores a row with empty keys: the subscription is dropped, not ready", async () => {
+    const b = stubBrowser();
+    b.subscribe.mockImplementationOnce(async () => {
+      const sub = {
+        endpoint: "https://push.test/nokeys",
+        toJSON: () => ({ endpoint: "https://push.test/nokeys" }),
+        unsubscribe: async () => true,
+      };
+      b.sub.current = sub;
+      return sub;
+    });
+    const { c, calls } = fakeDb();
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toEqual([]);
+  });
+  it("does not hang when no service worker is registered", async () => {
+    stubBrowser();
+    vi.stubGlobal("navigator", {
+      userAgent: "x",
+      maxTouchPoints: 0,
+      serviceWorker: { getRegistration: async () => undefined, ready: new Promise(() => {}) },
+    });
+    expect(await askAndSubscribe(fakeDb().c)).toEqual({ kind: "unsupported" });
   });
 });
 
 describe("dropDevice", () => {
   it("deletes the row and unsubscribes, so the two go together", async () => {
-    const b = stubBrowser({ permission: "granted", existing: "https://push.test/mine" });
-    const calls = fakeDb();
-    await dropDevice("https://push.test/mine");
-    expect(calls).toEqual([{ op: "delete", eq: ["endpoint", "https://push.test/mine"] }]);
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const { c, calls } = fakeDb();
+    await dropDevice(MINE, c);
+    expect(calls).toEqual([{ op: "delete", eq: ["endpoint", MINE] }]);
     expect(b.sub.current).toBeNull();
   });
-  it("still unsubscribes when the delete fails (signed out, offline)", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const b = stubBrowser({ permission: "granted", existing: "https://push.test/mine" });
-    __setClientForTests({
-      from: () => ({ delete: () => ({ eq: async () => { throw new Error("offline"); } }) }),
-    } as never);
-    await dropDevice("https://push.test/mine");
+  it("warns about the { error } a refused delete returns, and still unsubscribes", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const { c } = fakeDb({ deleteError: { code: "42501", message: "rls" } });
+    await dropDevice(MINE, c);
+    expect(warn).toHaveBeenCalledWith("push row delete failed", expect.objectContaining({ code: "42501" }));
     expect(b.sub.current).toBeNull();
+  });
+  it("still unsubscribes when the delete throws (offline)", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const c = { from: () => ({ delete: () => ({ eq: async () => { throw new Error("offline"); } }) }) } as unknown as SupabaseClient;
+    await dropDevice(MINE, c);
+    expect(b.sub.current).toBeNull();
+  });
+  it("warns when the subscription would not unsubscribe", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubBrowser({ permission: "granted", existing: MINE, stuck: true });
+    await dropDevice(MINE, fakeDb().c);
+    expect(warn).toHaveBeenCalledWith("push unsubscribe returned false");
   });
 });
 

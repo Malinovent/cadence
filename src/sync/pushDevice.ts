@@ -10,7 +10,8 @@ export type PushState =
   | { kind: "askable" } // supported, not yet asked (or asked and dismissed)
   | { kind: "denied" } // the person said no, or turned it off in system settings
   | { kind: "needs-install" } // iPhone in a Safari tab: no Notification at all
-  | { kind: "unsupported" }; // no service worker or no push
+  | { kind: "unsupported" } // no service worker or no push
+  | { kind: "signed-out" }; // a device with a subscription but no account to own it can receive nothing
 
 // ---- pure decisions ----
 
@@ -48,11 +49,7 @@ export const urlBase64ToBytes = (b64url: string): Uint8Array => {
 
 // ---- browser ----
 
-let client: SupabaseClient | null = supabase;
-/** tests only: swap the backend */
-export const __setClientForTests = (c: SupabaseClient | null) => {
-  client = c;
-};
+type Db = SupabaseClient | null;
 
 const isIos = (): boolean =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -65,8 +62,20 @@ const baseFacts = (): Omit<PushFacts, "endpoint"> => ({
   permission: typeof Notification !== "undefined" ? Notification.permission : null,
 });
 
-/** Never asks. Reads permission and the existing subscription. */
-export const pushState = async (): Promise<PushState> => {
+const signedInUser = async (c: Db): Promise<string | null> => {
+  if (!c) return null;
+  try {
+    return (await c.auth.getSession()).data.session?.user.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Never asks. Reads permission, the existing subscription and the session: a device with no account
+ * is "signed-out", never "ready" (the switch must not read as on when nothing can arrive).
+ */
+export const pushState = async (c: Db = supabase): Promise<PushState> => {
   const base = baseFacts();
   let endpoint: string | null = null;
   if (base.hasServiceWorker && base.hasNotification && base.hasPushManager) {
@@ -77,64 +86,88 @@ export const pushState = async (): Promise<PushState> => {
       endpoint = null;
     }
   }
-  return decidePushState({ ...base, endpoint });
+  const state = decidePushState({ ...base, endpoint });
+  if ((state.kind === "ready" || state.kind === "askable") && !(await signedInUser(c))) return { kind: "signed-out" };
+  return state;
 };
 
-const subscribeNow = async (reg: ServiceWorkerRegistration): Promise<PushSubscription> => {
-  const key = import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim();
-  if (!key) throw new Error("VITE_VAPID_PUBLIC_KEY is not set");
-  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(key) as BufferSource });
-};
+const subscribeNow = (reg: ServiceWorkerRegistration, key: string): Promise<PushSubscription> =>
+  reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(key) as BufferSource });
 
 const rowOf = (userId: string, sub: PushSubscription) => {
   const j = sub.toJSON();
-  return { user_id: userId, endpoint: sub.endpoint, p256dh: j.keys?.p256dh ?? "", auth: j.keys?.auth ?? "" };
+  const p256dh = j.keys?.p256dh;
+  const auth = j.keys?.auth;
+  if (!p256dh || !auth) throw new Error("push subscription has no keys"); // an empty row could never be encrypted for
+  return { user_id: userId, endpoint: sub.endpoint, p256dh, auth };
 };
 
-/** Call from a tap, never on load: the browser only shows its prompt for a gesture. */
-export const askAndSubscribe = async (): Promise<PushState> => {
-  const before = await pushState();
-  // "ready" is not a reason to stop: the existing subscription may have no row for THIS account
-  if (before.kind !== "askable" && before.kind !== "ready") return before;
-  if (!client) return before;
-  const { data } = await client.auth.getSession();
-  const userId = data.session?.user.id;
-  if (!userId) return before; // reminders need an account; nothing is asked or stored signed out
+const save = async (c: SupabaseClient, userId: string, sub: PushSubscription) =>
+  (await c.from("push_subscriptions").upsert(rowOf(userId, sub), { onConflict: "endpoint" })).error;
 
+const NOT_READY: PushState = { kind: "askable" };
+
+/**
+ * Call from a tap, never on load: the browser only shows its prompt for a gesture. Returns "ready"
+ * only once this device's row is stored; every failure after the prompt reads as "askable".
+ */
+export const askAndSubscribe = async (c: Db = supabase): Promise<PushState> => {
+  const before = await pushState(c);
+  if (before.kind !== "askable" && before.kind !== "ready") return before; // includes signed-out
+  const userId = await signedInUser(c);
+  if (!c || !userId) return { kind: "signed-out" };
+  const key = import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim();
+  if (!key) {
+    console.warn("VITE_VAPID_PUBLIC_KEY is not set");
+    return { kind: "unsupported" }; // checked before asking: a grant that can never subscribe is a prompt wasted
+  }
   if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted")
-    return pushState();
+    return pushState(c);
 
   try {
-    const reg = await navigator.serviceWorker.ready;
-    let sub = (await reg.pushManager.getSubscription()) ?? (await subscribeNow(reg));
-    let { error } = await client.from("push_subscriptions").upsert(rowOf(userId, sub), { onConflict: "endpoint" });
-    if (isEndpointTaken(error)) {
-      // A subscription belongs to the browser, not the person, so its endpoint survives sign-out; a
-      // second account on this device hits a row it cannot see. Take a fresh endpoint, once.
-      await sub.unsubscribe();
-      sub = await subscribeNow(reg);
-      ({ error } = await client.from("push_subscriptions").upsert(rowOf(userId, sub), { onConflict: "endpoint" }));
+    // getRegistration, not .ready: ready never settles when no worker is registered (dev, a 404 worker)
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return { kind: "unsupported" };
+    const existing = await reg.pushManager.getSubscription();
+    let sub = existing ?? (await subscribeNow(reg, key));
+    let error = await save(c, userId, sub);
+    // Only a subscription that pre-existed this call can belong to another account: it survives
+    // sign-out, and its row is hidden from us. A fresh endpoint cannot collide.
+    if (error && existing && isEndpointTaken(error)) {
+      if (!(await existing.unsubscribe())) return NOT_READY; // still live with no row of ours: say so
+      sub = await subscribeNow(reg, key);
+      error = await save(c, userId, sub);
     }
     if (error) {
-      await sub.unsubscribe().catch(() => false); // never leave a subscription with no row behind it
-      return pushState();
+      console.warn("push subscription not stored", error);
+      // a subscription we just made has no row and nobody to use it; one that pre-existed may be
+      // working (a transient failure), so leave it
+      if (sub !== existing) await sub.unsubscribe();
+      return NOT_READY;
     }
+    return { kind: "ready", endpoint: sub.endpoint };
   } catch (e) {
     console.warn("push subscribe failed", e);
+    return NOT_READY;
   }
-  return pushState();
 };
 
-/** What sign-out calls: the row and the subscription always go together (its reminders cascade). */
-export const dropDevice = async (endpoint: string): Promise<void> => {
+/**
+ * What sign-out calls. It unsubscribes even when the row delete fails (signed out already, offline,
+ * refused): a live subscription must not outlive the sign-out for the next person on this device,
+ * and an orphaned row only points at a dead endpoint, which the sender prunes on its first 404/410.
+ */
+export const dropDevice = async (endpoint: string, c: Db = supabase): Promise<void> => {
   try {
-    await client?.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    const res = await c?.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    if (res?.error) console.warn("push row delete failed", res.error);
   } catch (e) {
     console.warn("push row delete failed", e);
   }
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    await (await reg?.pushManager.getSubscription())?.unsubscribe();
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub && !(await sub.unsubscribe())) console.warn("push unsubscribe returned false");
   } catch (e) {
     console.warn("push unsubscribe failed", e);
   }
