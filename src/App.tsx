@@ -721,6 +721,13 @@ export default function App() {
                     await sync.signOut();
                     pushDevice.reread();
                   },
+                  // deleting the account takes the row with the user (the FK cascades), so the
+                  // bells must stop claiming a reminder this device can no longer receive
+                  deleteAccount: async () => {
+                    const r = await sync.deleteAccount();
+                    pushDevice.reread();
+                    return r;
+                  },
                 }
               : null
           }
