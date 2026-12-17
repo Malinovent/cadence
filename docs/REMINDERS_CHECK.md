@@ -4,11 +4,11 @@
 
 Why it exists: every test in this repository runs on this computer. None of them has talked to a real Postgres, a real Supabase function or a real push service, and none has seen a phone. The sender, the database file and the push request have only ever been checked against themselves (and, for the encryption, against the RFC's published example). This is the one check that puts them against the real thing.
 
-It takes about an hour, most of it waiting for a minute to pass. Do the stages **in order**: each one assumes the one before it passed. At each step, **You should see** is the pass; **If not** says what that failure points at. Stop at the first failure and fix it before going on. Later stages would fail for the same reason and tell you nothing new.
+It takes two to three hours, most of it waiting (several waits of 8 to 10 minutes), plus installing the app on the phone and making two accounts. Do the stages **in order**: each one assumes the one before it passed. At each step, **You should see** is the pass; **If not** says what that failure points at. Stop at the first failure and fix it before going on. Later stages would fail for the same reason and tell you nothing new.
 
 Keep a notepad open. You need the project's SQL Editor, the function's **Logs** tab (Supabase → Edge Functions → `send-reminders` → Logs), and a phone.
 
-Two accounts are needed: **A**, a free account you can use on the phone, and **B**, a second free account (only stage 4 needs it). "Free" means no Pro: in the app, Settings shows "Sync is part of Pro" and a "Get Pro" button when signed in as that account. Reminders working there is the point of the whole feature (stage 6).
+Two accounts are needed, so create both now: **A**, a free account you can use on the phone, and **B**, a second free account (only stage 4 needs it, but it must already exist, so sign in once with it so it shows in `auth.users`). "Free" means no Pro: in the app, Settings shows "Sync is part of Pro" and a "Get Pro" button when signed in as that account. Reminders working there is the point of the whole feature (stage 6).
 
 ---
 
@@ -23,7 +23,8 @@ Two accounts are needed: **A**, a free account you can use on the phone, and **B
    ```
 
    It only deletes pending reminders and device registrations, which each device re-creates the next time it turns a reminder on. Skip it only if this project has never seen the reminders tables. (A brand new project: skip.)
-3. Do [REMINDERS_SETUP.md](REMINDERS_SETUP.md) Parts 1 to 6 if you have not (keys, secrets, deploy, the schema file, the cron line, the key in the site repo's build). Part 4 is where `supabase/schema.sql` is pasted. Then come back here.
+3. This guide needs the app live at `https://rebalanceweek.com/app/` (Stages 3 and 5 open it, and the old address only shows the move card, so there is no fallback). If that move isn't done yet ([DOMAIN_MOVE.md](DOMAIN_MOVE.md)), stop here.
+3a. Do [REMINDERS_SETUP.md](REMINDERS_SETUP.md) Parts 1 to 6 if you have not (keys, secrets, deploy, the schema file, the cron line, the key in the site repo's build). Part 4 is where `supabase/schema.sql` is pasted. Then come back here.
 
 ---
 
@@ -39,7 +40,7 @@ The schema file has never run anywhere but in tests that read it as text. Paste 
    where conrelid = 'public.reminders'::regclass and contype = 'f';
    ```
 
-   **You should see** one row whose definition reads `FOREIGN KEY (user_id, endpoint) REFERENCES push_subscriptions(user_id, endpoint) ON DELETE CASCADE`. **If not** (it names only `endpoint`, or no row comes back at all): the old table survived. Redo Stage 0 step 2, then paste the schema file again.
+   **You should see** two rows: the plain `FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE`, and one whose definition reads `FOREIGN KEY (user_id, endpoint) REFERENCES push_subscriptions(user_id, endpoint) ON DELETE CASCADE`. **If not** (no row names both `user_id` and `endpoint`, or no row comes back at all): the old table survived. Redo Stage 0 step 2, then paste the schema file again.
 
    ```sql
    select tablename, policyname from pg_policies
@@ -61,7 +62,7 @@ The schema file has never run anywhere but in tests that read it as text. Paste 
 
 The function has never run. Two facts about Supabase it relies on were never confirmed: that `supabase functions deploy` bundles the neighbouring `push.ts`, and that Supabase still supplies the service key to a function under the exact name `SUPABASE_SERVICE_ROLE_KEY`. The caller check and the database client both use that one name.
 
-5. Open the function's page in the dashboard. **You should see** `send-reminders` with both `index.ts` and `push.ts` among its files, and the deploy command having printed no error. **If not** (the deploy complains about a module not found, or `push.ts` is missing): the bundler didn't follow the relative import. That is a code change, not a setting: tell the developer which message you saw.
+5. Open the function's page in the dashboard (this is how the dashboard looked when written; it may differ). **You should see** `send-reminders` with both `index.ts` and `push.ts` among its files, and the deploy command having printed no error. **If not** (the deploy complains about a module not found, or `push.ts` is missing): the bundler didn't follow the relative import. That is a code change, not a setting: tell the developer which message you saw. If your dashboard shows no file list, don't worry: step 6's 403 proves the same thing (the function boots, `./push.ts` imported, the key read).
 6. Call it without the right key. On the computer (PowerShell; `curl.exe`, not `curl`) with the project's **anon** key, which is public:
 
    ```sh
@@ -96,7 +97,7 @@ A computer can't show you what an iPhone does, but it can show what the function
    - "Reminders need an account": sign in first (the page offers it).
    - "This device can't reach your account, so these reminders may not arrive.": the device subscribed but the write to the database was refused. Open DevTools → Console, find `push subscription not stored` and read the `code` in the object after it. Tell the developer.
 9. In Supabase → Table Editor → `push_subscriptions`: **You should see** one row with your user id, a long `endpoint` (on Chrome it begins `https://fcm.googleapis.com/`) and `p256dh` and `auth` filled. **If not**: step 8 did not really succeed; see its last bullet.
-10. Set the lead time to **5 minutes** on a block that starts about 8 minutes from now (placed today; blocks in the past never remind). In `reminders`: **You should see** one row for that block, `at` equal to its start minus 5 minutes (shown in UTC: check it against your own clock and time zone), `title` and `body` that read like the block, and `sent_at` empty. **If not**, and `push_subscriptions` has the row: the upload did not happen. Reload the app, wait 10 seconds, look again; if still nothing, the call to `set_reminders` is failing: Console shows it. A `42501` message there that mentions "not your device" means the app should repair it by itself (step 15 tests exactly that).
+10. Set the lead time to **5 minutes** on a block that starts about 8 minutes from now (placed today; blocks in the past never remind). In `reminders`: **You should see** one row for that block, `at` equal to its start minus 5 minutes (shown in UTC: check it against your own clock and time zone), `title` and `body` that read like the block, and `sent_at` empty. **If not**, and `push_subscriptions` has the row: the upload did not happen. Reload the app, wait 10 seconds, look again; if still nothing, the call to `set_reminders` is failing: Console shows it as `reminders not uploaded`. A `42501` message there that mentions "not your device" means the app should repair it by itself (step 15 tests exactly that).
 11. **The push, accepted.** Wait until `at` has passed and one more minute. In the SQL Editor run the `net._http_response` query again. **You should see** a row with `{"sent":1,"dropped":0,"gone":0,"failed":0}`, and in `reminders` `sent_at` is now filled. That proves the real database accepted the second query (the one that looks up the device with `in (...)`, endpoints and all), the real push service accepted the hand-written signature and body, and the marking update worked. **If not:**
     - `sent` is 0 and `failed` is 1, and the function's Logs say `push refused fcm.googleapis.com 401` (or 403): the signature was refused. With the real service the possibilities are a public key in the build that doesn't match the private one in the secrets (redo Setup Parts 2 and 6 with one pair), or a mistake in how the request is signed: tell the developer the exact status. **401 or 403 is always visible here; it's the loud failure.**
     - `failed` is 1 and Logs say `push refused ... 400` (or 413): the request was malformed. Tell the developer.
@@ -109,12 +110,14 @@ A computer can't show you what an iPhone does, but it can show what the function
 13. **Not twice.** Close the app, open it again, three times over three minutes. **You should see** `sent_at` unchanged and no second notification. **If not**: it fires again, so the marking isn't sticking or the app's upload is re-arming it: tell the developer which.
 14. **A dropped late reminder.** In the SQL Editor, push a pending reminder into the past:
 
+    **Close the app on every device first** (all tabs): a returning tab refreshes its upload, and the upload deletes a row whose time is already past, which would erase this test's row before the sender sees it. Then:
+
     ```sql
     update public.reminders set at = now() - interval '30 minutes', sent_at = null where block_id = 'YOUR_BLOCK_ID';
     ```
 
-    (`select block_id, at from public.reminders;` shows it.) Wait a minute. **You should see** `{"sent":0,"dropped":1,...}`, `sent_at` filled, **no notification**, and in the function Logs `reminder dropped, more than ten minutes late`. This is the only place the difference between "delivered" and "dropped on purpose" is recorded: both read as sent in the table, so after any report of a missed reminder, check the Logs for this line before anything else. **If not:** a `sent:1` here means the late rule isn't being applied.
-15. **The device repairs itself.** The phone can end up holding a subscription whose row is gone. Make that happen: in Table Editor delete that one `push_subscriptions` row (its `reminders` go with it). Back in the app, edit the block, for instance change its lead time. Wait 15 seconds. **You should see** the `push_subscriptions` row **come back** (same or new endpoint) with the reminder uploaded again, and no complaint under the switch. This proves the error the database raises, `set_reminders: not your device` with code `42501`, is shaped the way the app expects. **If the row does not come back**, and the switch says "This device can't reach your account, so these reminders may not arrive.", the guess about the error's shape is wrong, so the self-heal never fires. Console will show the real error. Tell the developer its `code` and `message`.
+    (`select block_id, at from public.reminders;` shows it.) Wait a minute. **You should see** `{"sent":0,"dropped":1,...}`, `sent_at` filled, **no notification**, and in the function Logs `reminder dropped, more than ten minutes late`. This is the only place the difference between "delivered" and "dropped on purpose" is recorded: both read as sent in the table, so after any report of a missed reminder, check the Logs for this line before anything else. **If not:** a `sent:1` here means the late rule isn't being applied. If the row has simply vanished (and no `dropped:1` appeared), the app re-uploaded first and deleted it: close the app properly and repeat. (Not testable here: the cap of 200 reminders per run.)
+15. **The device repairs itself.** The phone can end up holding a subscription whose row is gone. Make that happen: in Table Editor delete that one `push_subscriptions` row (its `reminders` go with it). Back in the app, edit the block, for instance change its lead time. Wait 15 seconds. **You should see** the `push_subscriptions` row **come back** (same or new endpoint) with the reminder uploaded again, and no complaint under the switch. This proves the error the database raises, `set_reminders: not your device` with code `42501`, is shaped the way the app expects. **If the row does not come back**, and the switch says "This device can't reach your account, so these reminders may not arrive.", the guess about the error's shape is wrong, so the self-heal never fires. Console will show the real error, logged as `reminders not uploaded`. Tell the developer its `code` and `message`.
 16. **Another person's device.** Needed once, because only a foreign key stops a reminder being written onto another person's device. Pick any `push_subscriptions` row and any *other* user's id (`select id, email from auth.users;`), then:
 
     ```sql
@@ -130,7 +133,7 @@ A computer can't show you what an iPhone does, but it can show what the function
 
 When a phone's subscription belongs to the previous account, signing in as someone else must not hand your reminders to them, and must not leave that phone unable to get its own. The app repairs this by replacing its subscription. The database's reaction to that clash was reasoned, never observed, so make it happen on the computer (where Console is visible):
 
-17. With the app still subscribed as **A** (rehearsal from Stage 3), find the other account's id, **B**, with `select id, email from auth.users;`. Then in the SQL Editor give that device's row to B:
+17. Re-read the device's current endpoint from `push_subscriptions` first (step 15 may have replaced the row). With the app still subscribed as **A** (rehearsal from Stage 3), find the other account's id, **B**, with `select id, email from auth.users;`. Then in the SQL Editor give that device's row to B:
 
     ```sql
     delete from public.reminders where endpoint = 'THAT_ENDPOINT';
@@ -138,7 +141,7 @@ When a phone's subscription belongs to the previous account, signing in as someo
     ```
 
 18. In the app (still signed in as A), change a block's lead time. **You should see**, within a few seconds: a **new** `push_subscriptions` row with a **different endpoint** and A's user id (the old row stays, under B, until the push service says it is gone), your reminder uploaded to it, and no complaint under the switch. **If not:**
-    - the switch says "This device can't reach your account, so these reminders may not arrive.", and no new row: the refusal wasn't recognised as "this endpoint is somebody else's". Console shows `push subscription not stored` with a `code` (the guess was `23505` or `42501`): tell the developer which.
+    - the switch says "This device can't reach your account, so these reminders may not arrive.", and no new row: the refusal wasn't recognised as "this endpoint is somebody else's". Console shows `push subscription not stored` (here, unlike the upload) with a `code` (the guess was `23505` or `42501`): tell the developer which.
     - the endpoint did not change, and the row is now A's again: that would mean A took B's row. Stop and tell the developer at once: it is the one result here that is a privacy failure, not a nuisance.
 19. Clean up: `delete from public.push_subscriptions where user_id = 'B_USER_ID';`.
 
@@ -150,7 +153,7 @@ Reminders must never cost offline use. A reminder feature that breaks offline is
 
 20. On the phone, open `https://rebalanceweek.com/app/` in Safari, and **Share → Add to Home Screen**. Open Rebalance **from the Home Screen icon**, sign in as **A**, wait for the week to show.
 21. Switch the phone to **airplane mode**. Close Rebalance fully (swipe it away) and open it again from the icon. **You should see** the week, with your blocks, in a few seconds. **If not** (a white page, or Safari's "not connected"): the service worker isn't precaching what it should. The reminder work changed the service worker; tell the developer this at once, whatever else passes. Turn airplane mode off again.
-22. Settings → **Account & sync**: **You should see** "Sync is part of Pro". That confirms **A** is a free account. If it syncs instead, A has Pro and this test proves nothing about free accounts; use a different account.
+22. Settings → **Data and account**, the **Sync** row: **You should see** "Sync is part of Pro". That confirms **A** is a free account. If it syncs instead, A has Pro and this test proves nothing about free accounts; use a different account.
 
 ---
 
@@ -179,6 +182,14 @@ This is the most important step in the whole feature. A free account can't sync,
 
 27. **Not twice.** Open and close Rebalance five times over the next three minutes. **You should see** no second notification, and `sent_at` unchanged.
 28. **Moving it re-arms it.** Move the block a few minutes later, or change its lead time to a time still ahead, and let it pass. **You should see** `sent_at` clear, then a second notification at the new time. **If not**: a moved reminder never rings again; tell the developer.
+
+---
+
+## Stage 6b — The Stop button
+
+After step 28, while this phone is registered:
+
+28b. Settings → **Data and account** → Reminders → **Stop on this device**. **You should see** the row's sentence change to "This device isn't receiving reminders...", and the `push_subscriptions` row for this phone (and its reminders) gone. **If not**: the row survives (the delete or unsubscribe failed; the sender's cleanup would catch it later). Then turn a reminder on again from a block before Stage 7.
 
 ---
 
