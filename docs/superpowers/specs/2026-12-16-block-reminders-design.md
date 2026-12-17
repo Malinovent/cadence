@@ -105,9 +105,16 @@ remind?: number; // minutes before the start; 0 = at the start. Absent = no remi
 ```
 
 Optional and additive, so an older copy of the app drops it and changes nothing else, exactly as
-`icon` and the day-template `day` flag already do. It rides into templates for free, since
-`TemplateBlock = Omit<Block, "id" | "done">` — a week saved as a template keeps its reminders, and
-applying it sets them again (my call; it is what "save this week" ought to mean).
+`icon` and the day-template `day` flag already do. A week saved as a template keeps its reminders, and
+applying it sets them again — JP's decision, and the only way a reminder survives a roll forward.
+
+**Correction (2026-12-17, found in build):** this document claimed the field rides into templates for
+free because `TemplateBlock = Omit<Block, "id" | "done">`. That is true of the *type* and false of the
+*code*. `saveTemplate` and `saveDayTemplate` in `src/lib/actions.ts` build each template block field by
+field rather than spreading it, so `remind` was silently dropped on the way in. Both now carry it with a
+conditional spread, in the same style as the `buffer` flag beside it. Applying a template already
+spreads, so it needed nothing. The test that caught this was added to the plan during its own
+self-review, on the grounds that a decision of JP's should not rest on a type inference.
 
 `normalizeData` validates it: a finite number from 0 to 1440, else the field is dropped and counted in
 `dropped` like every other malformed piece.
