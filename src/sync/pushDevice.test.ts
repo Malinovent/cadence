@@ -45,11 +45,15 @@ function stubBrowser(opts: { permission?: NotificationPermission; request?: Noti
 
 type Call = { op: string; row?: Record<string, unknown>; opts?: unknown; eq?: [string, string] };
 type E = { code: string; message: string };
-function fakeDb(o: { upsertErrors?: E[]; session?: boolean; deleteError?: E; upsertThrows?: boolean } = {}) {
+function fakeDb(o: { upsertErrors?: E[]; session?: boolean; deleteError?: E; upsertThrows?: boolean; tokenExpired?: boolean } = {}) {
   const calls: Call[] = [];
   const errors = [...(o.upsertErrors ?? [])];
   const client = {
-    auth: { getSession: async () => ({ data: { session: o.session === false ? null : { user: { id: "user-1" } } } }) },
+    auth: {
+      getSession: async () => ({ data: { session: o.session === false ? null : { user: { id: "user-1" } } } }),
+      getUser: async () =>
+        o.tokenExpired ? { data: { user: null }, error: { message: "JWT expired" } } : { data: { user: { id: "user-1" } }, error: null },
+    },
     from: (table: string) => {
       expect(table).toBe("push_subscriptions");
       return {
@@ -181,9 +185,46 @@ describe("askAndSubscribe", () => {
   });
   // finding 1, path D: a throw must not fall back to the surviving subscription
   it("is askable, not ready, when storing the row throws while a subscription survives", async () => {
-    stubBrowser({ permission: "granted", existing: MINE });
+    const b = stubBrowser({ permission: "granted", existing: MINE });
     const { c } = fakeDb({ upsertThrows: true });
     expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(b.sub.current?.endpoint).toBe(MINE); // pre-existing: left alone
+  });
+  it("a subscription made by this call is unsubscribed when storing its row throws", async () => {
+    const b = stubBrowser();
+    const { c } = fakeDb({ upsertThrows: true });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(b.subscribe).toHaveBeenCalledTimes(1);
+    expect(b.sub.current).toBeNull(); // really gone, not just reported askable
+  });
+  it("a refused row for a subscription made by this call retries a stubborn unsubscribe once", async () => {
+    const b = stubBrowser();
+    const unsub = vi.fn(async () => false);
+    b.subscribe.mockImplementationOnce(async () => {
+      const sub = { endpoint: "https://push.test/stuck", toJSON: () => ({ keys: { p256dh: "p", auth: "a" } }), unsubscribe: unsub };
+      b.sub.current = sub;
+      return sub;
+    });
+    const { c } = fakeDb({ upsertErrors: [{ code: "08006", message: "connection" }] });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(unsub).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenCalledWith("push unsubscribe did not take", "https://push.test/stuck");
+  });
+  it("heals a first unsubscribe refusal with the retry", async () => {
+    const b = stubBrowser();
+    let n = 0;
+    b.subscribe.mockImplementationOnce(async () => {
+      const sub = {
+        endpoint: "https://push.test/flaky",
+        toJSON: () => ({ keys: { p256dh: "p", auth: "a" } }),
+        unsubscribe: async () => (++n > 1 ? ((b.sub.current = null), true) : false),
+      };
+      b.sub.current = sub;
+      return sub;
+    });
+    const { c } = fakeDb({ upsertErrors: [{ code: "08006", message: "connection" }] });
+    await askAndSubscribe(c);
+    expect(b.sub.current).toBeNull();
   });
   it("is askable, not ready, when the row is refused for another reason, and keeps a working subscription", async () => {
     const b = stubBrowser({ permission: "granted", existing: MINE });
@@ -246,7 +287,7 @@ describe("askAndSubscribe", () => {
       const sub = {
         endpoint: "https://push.test/nokeys",
         toJSON: () => ({ endpoint: "https://push.test/nokeys" }),
-        unsubscribe: async () => true,
+        unsubscribe: async () => ((b.sub.current = null), true),
       };
       b.sub.current = sub;
       return sub;
@@ -254,15 +295,25 @@ describe("askAndSubscribe", () => {
     const { c, calls } = fakeDb();
     expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
     expect(calls).toEqual([]);
+    expect(b.sub.current).toBeNull(); // the keyless subscription is really gone
   });
-  it("does not hang when no service worker is registered", async () => {
-    stubBrowser();
+  it("does not hang, and does not prompt, when no service worker is registered", async () => {
+    const b = stubBrowser();
     vi.stubGlobal("navigator", {
       userAgent: "x",
       maxTouchPoints: 0,
       serviceWorker: { getRegistration: async () => undefined, ready: new Promise(() => {}) },
     });
     expect(await askAndSubscribe(fakeDb().c)).toEqual({ kind: "unsupported" });
+    expect(b.requestPermission).not.toHaveBeenCalled(); // a spent grant with nothing to subscribe on is a wasted prompt
+  });
+  it("does not rotate a working subscription when an RLS refusal is really an expired token", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const { c, calls } = fakeDb({ upsertErrors: [{ code: "42501", message: "rls" }], tokenExpired: true });
+    expect(await askAndSubscribe(c)).toEqual({ kind: "askable" });
+    expect(calls).toHaveLength(1);
+    expect(b.subscribe).not.toHaveBeenCalled();
+    expect(b.sub.current?.endpoint).toBe(MINE);
   });
 });
 
@@ -288,11 +339,19 @@ describe("dropDevice", () => {
     await dropDevice(MINE, c);
     expect(b.sub.current).toBeNull();
   });
+  it("retries a refused unsubscribe once, so the subscription does not outlive the sign-out", async () => {
+    const b = stubBrowser({ permission: "granted", existing: MINE });
+    const real = b.sub.current!;
+    let n = 0;
+    b.sub.current = { ...real, unsubscribe: async () => (++n > 1 ? ((b.sub.current = null), true) : false) };
+    await dropDevice(MINE, fakeDb().c);
+    expect(b.sub.current).toBeNull();
+  });
   it("warns when the subscription would not unsubscribe", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     stubBrowser({ permission: "granted", existing: MINE, stuck: true });
     await dropDevice(MINE, fakeDb().c);
-    expect(warn).toHaveBeenCalledWith("push unsubscribe returned false");
+    expect(warn).toHaveBeenCalledWith("push unsubscribe did not take", MINE);
   });
 });
 

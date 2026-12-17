@@ -36,11 +36,6 @@ export const decidePushState = (f: PushFacts): PushState => {
   return { kind: "askable" };
 };
 
-// Postgres duplicate key (23505) on the endpoint, or the RLS refusal (42501) an upsert gets when the
-// conflicting row belongs to someone else: either way, this endpoint is taken by another account.
-export const isEndpointTaken = (error: { code?: string } | null): boolean =>
-  error?.code === "23505" || error?.code === "42501";
-
 export const urlBase64ToBytes = (b64url: string): Uint8Array => {
   const b64 = (b64url + "=".repeat((4 - (b64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(b64);
@@ -107,9 +102,38 @@ const save = async (c: SupabaseClient, userId: string, sub: PushSubscription) =>
 
 const NOT_READY: PushState = { kind: "askable" };
 
+// Unsubscribing is half of keeping a subscription and its row together, so a refusal (false) gets one
+// more try; the caller is told whether it is gone.
+const release = async (sub: PushSubscription): Promise<boolean> => {
+  for (let i = 0; i < 2; i++) {
+    try {
+      if (await sub.unsubscribe()) return true;
+    } catch {
+      // try again, then report
+    }
+  }
+  console.warn("push unsubscribe did not take", sub.endpoint);
+  return false;
+};
+
+// A duplicate key is the endpoint taken by another account. A bare RLS refusal (42501) is the same
+// thing for an upsert onto a hidden row, but also what an expired token gets, and rotating then would
+// destroy a working subscription: so it counts only if the server still knows who we are.
+const endpointHeldByAnother = async (c: SupabaseClient, error: { code?: string }): Promise<boolean> => {
+  if (error.code === "23505") return true;
+  if (error.code !== "42501") return false;
+  try {
+    const { data, error: authError } = await c.auth.getUser();
+    return !authError && !!data.user;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Call from a tap, never on load: the browser only shows its prompt for a gesture. Returns "ready"
- * only once this device's row is stored; every failure after the prompt reads as "askable".
+ * only once this device's row is stored; every failure after the prompt reads as "askable", and a
+ * subscription this call made is never left behind without a row.
  */
 export const askAndSubscribe = async (c: Db = supabase): Promise<PushState> => {
   const before = await pushState(c);
@@ -121,33 +145,40 @@ export const askAndSubscribe = async (c: Db = supabase): Promise<PushState> => {
     console.warn("VITE_VAPID_PUBLIC_KEY is not set");
     return { kind: "unsupported" }; // checked before asking: a grant that can never subscribe is a prompt wasted
   }
+  // getRegistration, not .ready: ready never settles when no worker is registered (dev, a 404 worker).
+  // Checked before the prompt too: a spent grant with nothing to subscribe on cannot be asked again.
+  let reg: ServiceWorkerRegistration | undefined;
+  try {
+    reg = await navigator.serviceWorker.getRegistration();
+  } catch {
+    reg = undefined;
+  }
+  if (!reg) return { kind: "unsupported" };
   if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted")
     return pushState(c);
 
+  let created: PushSubscription | null = null; // made by this call: it must never outlive a failure
   try {
-    // getRegistration, not .ready: ready never settles when no worker is registered (dev, a 404 worker)
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) return { kind: "unsupported" };
     const existing = await reg.pushManager.getSubscription();
-    let sub = existing ?? (await subscribeNow(reg, key));
+    let sub = existing ?? (created = await subscribeNow(reg, key));
     let error = await save(c, userId, sub);
     // Only a subscription that pre-existed this call can belong to another account: it survives
     // sign-out, and its row is hidden from us. A fresh endpoint cannot collide.
-    if (error && existing && isEndpointTaken(error)) {
-      if (!(await existing.unsubscribe())) return NOT_READY; // still live with no row of ours: say so
-      sub = await subscribeNow(reg, key);
+    if (error && existing && (await endpointHeldByAnother(c, error))) {
+      if (!(await release(existing))) return NOT_READY; // still live with no row of ours
+      sub = created = await subscribeNow(reg, key);
       error = await save(c, userId, sub);
     }
     if (error) {
       console.warn("push subscription not stored", error);
-      // a subscription we just made has no row and nobody to use it; one that pre-existed may be
-      // working (a transient failure), so leave it
-      if (sub !== existing) await sub.unsubscribe();
+      // one that pre-existed may be working (a transient failure or an expired token): leave it
+      if (created) await release(created);
       return NOT_READY;
     }
     return { kind: "ready", endpoint: sub.endpoint };
   } catch (e) {
     console.warn("push subscribe failed", e);
+    if (created) await release(created);
     return NOT_READY;
   }
 };
@@ -167,7 +198,7 @@ export const dropDevice = async (endpoint: string, c: Db = supabase): Promise<vo
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager.getSubscription();
-    if (sub && !(await sub.unsubscribe())) console.warn("push unsubscribe returned false");
+    if (sub) await release(sub);
   } catch (e) {
     console.warn("push unsubscribe failed", e);
   }
