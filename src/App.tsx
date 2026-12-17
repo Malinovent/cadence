@@ -776,6 +776,8 @@ export default function App() {
                     now={now}
                     onTick={(id) => live.toggleDone(activeWeek, id)}
                     onOpen={setEditingId}
+                    onAdd={setSlotTap}
+                    bounds={bounds}
                   />
                 </>
               ) : (

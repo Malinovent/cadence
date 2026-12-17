@@ -51,7 +51,7 @@
 - `src/lib/gesture.ts` — pure gesture maths for the interaction engine: thresholds, y→slot start (row height as a parameter), `hitTest` on measured rects, autoscroll speed, touch grip sizing, `resolveDrop` / `dropPreview`, `withAlpha`
 - `src/lib/guardrail.ts` — S1.2 guardrails: `Limit` type, `parseLimit`, `floorFromTarget`, `legacyTarget`, `changeKind`, `balance`, wording (`fmtH`, `limitLabel`, `balanceLabel`, `balanceNote`), `barGeometry`
 - `src/lib/buffer.test.ts` — tests for buffer blocks across actions, drops, stats and normalizeData
-- `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens; `firstFreeStart` (keyboard add from a day header)
+- `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens; `firstFreeStart` (keyboard add from a day header); `nextFreeStart` (the day list's add button: next free half hour from now)
 - `src/lib/blockAria.ts` — a placed block's accessible name for keyboard and screen readers ("Rest, Mon · 9am–10am, done")
 - `src/lib/words.ts` — S1.9 the English wording of src/lib (`LibWords`, `LIB_EN`), passed to the lib's text functions
 - `src/lib/words.fr.ts` — S1.9 the same in Canadian French (`LIB_FR`)
@@ -133,7 +133,7 @@
 - `src/components/WeekBar.tsx` — above the grid: ‹ This week / Dec 14 to 20 › with arrows back into past weeks and ahead to next week, "Back to this week", the "this week so far" card, "Show areas and tasks" when the panel is hidden
 - `src/components/WeekFooter.tsx` — below the grid: templates, save current week, starter weeks (S1.8, `StarterWeeks` also used by the next-week card)
 - `src/components/NextWeekStart.tsx` — next week while empty: copy this week, start from a starter week, or start blank (Dec 2026, in place of Roll forward)
-- `src/components/DayList.tsx` — the phone's day as a list (Calendar | List), one row per block with time, range, "Now, 38m left" and its tick
+- `src/components/DayList.tsx` — the phone's day as a list (Calendar | List), one row per block with time, range, "Now, 38m left" and its tick; "+ Add a block at …" under the list opens the area picker
 - `src/components/WeekGrid.tsx` — day grid (`rowH` and `days` props; `phone` prop: Mon–Sun day strip instead of the head row, 52px time column, swipe to change day), drop preview / tag highlight, current-time line and clock tag, tap-to-place, block taps and right-click
 - `src/components/Block.tsx` — one placed block (states, gradient ring, round done tick, done tint, Now ring + minutes left, press/lift/tag-target looks, mouse edge handles, touch grips)
 - `src/components/BlockEditor.tsx` — inline title/description/tags editor (desktop, tablet), tasks to add or take out; touch-only day chips and delete; the title takes the cursor only with a mouse
@@ -141,7 +141,7 @@
 - `src/components/BlockTasks.tsx` — a block's tasks and the open tasks to add or move into it, shared by the popup and the sheet
 - `src/components/BalancedWeeksCard.tsx` — "N balanced weeks this season" card with a square per week (Stats only since 2026-12-16)
 - `src/components/ThisWeekCard.tsx` — above the grid: one balance meter from Leaning to Balanced with a plain line ("Mostly balanced so far, Work is running high"); a tap lists what pulls it off; never a count or score
-- `src/components/BlockRemind.tsx` — "Remind me" in the block popup and sheet: switch (off by default), At start / 5 / 10 / 15 / 30 min / 1 hour / Other
+- `src/components/BlockRemind.tsx` — "Remind me" in the block popup and sheet: switch (off by default), At start / 5 / 10 / 15 / 30 min / 1 hour / Other (minutes field + Set), and a "✓ Reminds you …" line
 - `src/components/RemindAsk.tsx` — the explainer before the browser's permission prompt, once per device
 - `src/components/RemindNotes.tsx` — reminders shown inside the app, drawn like a phone's notification
 - `src/components/RemindersSettings.tsx` — Settings → Reminders: on this device, how many this week, send a test reminder

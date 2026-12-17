@@ -2261,6 +2261,24 @@ export const S = {
     fontWeight: 700,
     padding: 0
   },
+  // the day list's add button (JP, 2026-12-16: "there isn't a clean way to add a new block")
+  dayListAdd: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    width: "100%",
+    minHeight: 48,
+    margin: "0 0 8px",
+    border: `1.5px dashed ${ink}`,
+    borderRadius: 8,
+    background: "transparent",
+    color: ink,
+    fontFamily: BODY,
+    fontSize: 15,
+    fontWeight: 700,
+    cursor: "pointer"
+  },
   dayListEmpty: {
     padding: "16px 12px",
     fontSize: 15,
@@ -2414,8 +2432,30 @@ export const S = {
   remindOther: {
     display: "flex",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 10
+  },
+  remindOtherLabel: {
+    display: "flex",
+    alignItems: "center",
     gap: 8,
     fontSize: 14
+  },
+  remindSet: {
+    minHeight: 40,
+    padding: "0 16px",
+    borderRadius: 6,
+    border: 0,
+    background: ink,
+    color: paper,
+    fontFamily: BODY,
+    fontSize: 15,
+    fontWeight: 700,
+    cursor: "pointer"
+  },
+  remindSaved: {
+    fontSize: 13,
+    fontWeight: 700
   },
   remindOtherInput: {
     width: 72,

@@ -88,6 +88,9 @@ export const en = {
     hour: "1 hour",
     other: "Other",
     minutesBefore: "minutes before",
+    set: "Set",
+    savedAtStart: "Reminds you when it starts",
+    savedBefore: (lead: string): string => `Reminds you ${lead} before it starts`,
     deviceOff: "Reminders are off on this device. Turn them on in Settings.",
     hasReminder: "reminder set",
     // the note
@@ -443,6 +446,8 @@ export const en = {
     calendar: "Calendar",
     list: "List",
     empty: "Nothing planned this day.",
+    add: (time: string): string => `Add a block at ${time}`,
+    full: "This day is full.",
     now: (left: string) => `Now, ${left}`,
     buffer: "Buffer",
   },

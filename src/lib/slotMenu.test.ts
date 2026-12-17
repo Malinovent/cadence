@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { placeBlock } from "./actions";
 import { BUFFER_ID, BUFFER_MINS, DEFAULT_CATEGORIES } from "./constants";
 import { defaultData, type Block } from "./model";
-import { canAddAt, firstFreeStart, menuPosition, pickPlacement, slotOptions } from "./slotMenu";
+import { canAddAt, firstFreeStart, menuPosition, nextFreeStart, pickPlacement, slotOptions } from "./slotMenu";
 
 const cats = DEFAULT_CATEGORIES;
 const blk = (id: string, day: number, start: number, mins: number): Block => ({
@@ -72,5 +72,28 @@ describe("slot menu", () => {
     expect(menuPosition({ x: 900, y: 200 }, size, vp)).toEqual({ left: 668, top: 184 });
     expect(menuPosition({ x: 300, y: 650 }, size, vp).top).toBe(392);
     expect(menuPosition({ x: 100, y: 5 }, { w: 980, h: 300 }, vp)).toEqual({ left: 8, top: 8 });
+  });
+});
+
+describe("nextFreeStart", () => {
+  const b = (day: number, start: number, mins: number): Block => ({
+    id: `${day}-${start}`,
+    catIds: ["rest"],
+    day,
+    start,
+    mins,
+    label: "",
+    desc: "",
+    done: false,
+  });
+  const blocks = [b(2, 540, 180), b(2, 780, 120)];
+  it("finds the first free half hour from now, rounded up", () => {
+    expect(nextFreeStart(blocks, 2, 610, [420, 1380])).toBe(720); // 10:10 -> after the 9 to 12 block
+    expect(nextFreeStart(blocks, 2, 725, [420, 1380])).toBe(750); // 12:05 -> 12:30, half an hour before 1pm
+    expect(nextFreeStart(blocks, 2, 755, [420, 1380])).toBe(900); // 12:35 -> 1pm is taken, so 3pm
+  });
+  it("falls back to the day's first free slot late in the day, and is null on a full day", () => {
+    expect(nextFreeStart(blocks, 2, 1400, [420, 1380])).toBe(420);
+    expect(nextFreeStart([b(1, 420, 960)], 1, 420, [420, 1380])).toBeNull();
   });
 });

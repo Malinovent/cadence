@@ -51,6 +51,29 @@ export const firstFreeStart = (
   return gap ? gap.s : null;
 };
 
+/**
+ * The day list's add button (JP, 2026-12-16): the first free half hour at or after `from` (now,
+ * rounded up to the half hour, on today; the day's start otherwise), else the day's first free
+ * slot, else null when the day is full.
+ */
+export const nextFreeStart = (
+  blocks: readonly Block[],
+  day: number,
+  from: number,
+  bounds: Bounds = [DAY_START, DAY_END],
+): number | null => {
+  const others = blocks
+    .filter((p) => p.day === day)
+    .map((p) => ({ s: p.start, e: p.start + p.mins }))
+    .sort((a, b) => a.s - b.s);
+  const at = Math.ceil(from / STEP) * STEP;
+  for (const g of freeGaps(others, bounds[0], bounds[1])) {
+    const s = Math.max(g.s, at);
+    if (g.e - s >= STEP) return s;
+  }
+  return firstFreeStart(blocks, day, bounds);
+};
+
 /** The menu's rows: the areas in their order, then the buffer. */
 export const slotOptions = (
   cats: readonly Category[],

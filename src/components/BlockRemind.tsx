@@ -27,6 +27,10 @@ export default function BlockRemind({
   const [asking, setAsking] = useState(false);
   const on = p.remind !== undefined;
   const [other, setOther] = useState(on && !REMIND_PRESETS.includes(p.remind!));
+  // "Other": the minutes typed count only once Set is pressed (JP, 2026-12-16: needs a confirm)
+  const [draft, setDraft] = useState(String(p.remind ?? DEFAULT_REMIND));
+  const draftMins = draft.trim() === "" ? null : clampRemind(Number(draft));
+  const setDraftNow = () => draftMins !== null && onChange(draftMins);
   const turnOn = () => {
     if (device === null) setAsking(true);
     else onChange(DEFAULT_REMIND);
@@ -73,7 +77,10 @@ export default function BlockRemind({
           <button
             type="button"
             aria-pressed={other}
-            onClick={() => setOther(true)}
+            onClick={() => {
+              setDraft(String(p.remind ?? DEFAULT_REMIND));
+              setOther(true);
+            }}
             style={{ ...S.remindChip, ...(other ? { background: ink, color: paper, borderColor: ink } : {}) }}
           >
             {r.other}
@@ -81,18 +88,40 @@ export default function BlockRemind({
         </div>
       )}
       {on && other && (
-        <label style={S.remindOther}>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={1440}
-            defaultValue={p.remind}
-            onChange={(e) => e.target.value !== "" && onChange(clampRemind(Number(e.target.value)))}
-            style={S.remindOtherInput}
-          />
-          {r.minutesBefore}
-        </label>
+        <div style={S.remindOther}>
+          <label style={S.remindOtherLabel}>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={1440}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  setDraftNow();
+                }
+              }}
+              style={S.remindOtherInput}
+            />
+            {r.minutesBefore}
+          </label>
+          <button
+            type="button"
+            onClick={setDraftNow}
+            disabled={draftMins === null || draftMins === p.remind}
+            style={{ ...S.remindSet, ...(draftMins === null || draftMins === p.remind ? { opacity: 0.45, cursor: "default" } : {}) }}
+          >
+            {r.set}
+          </button>
+        </div>
+      )}
+      {on && (
+        <span style={S.remindSaved} role="status">
+          <span aria-hidden="true">✓ </span>
+          {p.remind === 0 ? r.savedAtStart : r.savedBefore(r.lead(p.remind!))}
+        </span>
       )}
       {on && device === "off" && <span style={S.remindHint}>{r.deviceOff}</span>}
       {asking && (
