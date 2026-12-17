@@ -172,15 +172,33 @@ create table if not exists public.push_subscriptions (
   created_at timestamptz not null default now()
 );
 
+-- (user_id, endpoint) is unique so reminders can reference the PAIR: the foreign key below then
+-- guarantees a reminder's owner is its device's owner, even for a direct write that skips
+-- set_reminders (foreign key checks bypass RLS, so the constraint itself has to say it).
+-- endpoint stays the table's own primary key. add constraint has no "if not exists", hence the guard.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'push_subscriptions_user_endpoint_key'
+      and conrelid = 'public.push_subscriptions'::regclass
+  ) then
+    alter table public.push_subscriptions
+      add constraint push_subscriptions_user_endpoint_key unique (user_id, endpoint);
+  end if;
+end
+$$;
+
 create table if not exists public.reminders (
   user_id  uuid not null references auth.users (id) on delete cascade,
-  endpoint text not null references public.push_subscriptions (endpoint) on delete cascade,
+  endpoint text not null,
   block_id text not null,
   at       timestamptz not null,
   title    text not null,
   body     text not null,
   sent_at  timestamptz,
-  primary key (endpoint, block_id)
+  primary key (endpoint, block_id),
+  foreign key (user_id, endpoint) references public.push_subscriptions (user_id, endpoint) on delete cascade
 );
 
 alter table public.push_subscriptions enable row level security;

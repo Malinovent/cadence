@@ -70,6 +70,20 @@ describe("schema.sql: reminders", () => {
   it("clears the sent mark only when the block's moment moved", () => {
     // the once-per-occurrence rule lives in this one clause
     expect(/on\s+conflict[^;]*\bsent_at\s*=\s*case\s+when[^;]*\bat\b[^;]*is\s+distinct\s+from/is.test(sql)).toBe(true);
+    // ...and the branches the right way round: moved -> null (re-arm), unchanged -> keep what it was
+    expect(/\bsent_at\s*=\s*case\s+when\s+r\.at\s+is\s+distinct\s+from\s+excluded\.at\s+then\s+null\s+else\s+r\.sent_at\s+end/is.test(sql)).toBe(true);
+  });
+
+  it("keys reminders per device, and only lets a device's owner write to it", () => {
+    // (user_id, block_id) would let the last device to open the app wipe the other's reminders
+    expect(/create\s+table[^;]*public\.reminders[^;]*primary\s+key\s*\(\s*endpoint\s*,\s*block_id\s*\)/is.test(sql)).toBe(true);
+    expect(/on\s+conflict\s*\(\s*endpoint\s*,\s*block_id\s*\)\s*do\s+update/is.test(sql)).toBe(true);
+    // the owner of a reminder must be the owner of its device, enforced by the foreign key itself
+    expect(/foreign\s+key\s*\(\s*user_id\s*,\s*endpoint\s*\)\s*references\s+public\.push_subscriptions\s*\(\s*user_id\s*,\s*endpoint\s*\)/is.test(sql)).toBe(true);
+    expect(/constraint\s+push_subscriptions_user_endpoint_key\s+unique\s*\(\s*user_id\s*,\s*endpoint\s*\)/is.test(sql)).toBe(true);
+    // set_reminders refuses an endpoint that is not the caller's
+    const fn = sql.slice(sql.indexOf("function public.set_reminders"));
+    expect(/not\s+exists\s*\([^;]*push_subscriptions[^;]*endpoint\s*=\s*p_endpoint[^;]*user_id\s*=\s*v_uid[^;]*\)\s*then\s+raise[^;]*42501/is.test(fn)).toBe(true);
   });
 
   it("uploads per device, under the caller's own rights, with no Pro check", () => {
