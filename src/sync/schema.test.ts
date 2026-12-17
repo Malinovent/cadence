@@ -32,3 +32,62 @@ describe("schema.sql: the privileges the browser needs", () => {
     expect(/revoke\s+all[^;]*\bon\s+table\s+public\.cadence_state\b[^;]*\banon\b/is.test(sql)).toBe(true);
   });
 });
+
+describe("schema.sql: reminders", () => {
+  it("lets a signed-in person keep their own subscriptions and reminders", () => {
+    for (const t of ["push_subscriptions", "reminders"]) {
+      expect(grants(t, "select", "authenticated")).toBe(true);
+      expect(grants(t, "insert", "authenticated")).toBe(true);
+      expect(grants(t, "update", "authenticated")).toBe(true);
+      expect(grants(t, "delete", "authenticated")).toBe(true);
+      expect(new RegExp(`revoke\\s+all[^;]*\\bon\\s+table\\s+public\\.${t}\\b[^;]*\\banon\\b`, "is").test(sql)).toBe(true);
+    }
+  });
+
+  it("scopes every reminders policy to the signed-in person and never to Pro", () => {
+    // Reminders are free (JP, 2026-12-16): a has_pro() on any of these policies would silently give
+    // every free account no reminders. The region is cut by markers in the SQL, so an edit that moves
+    // a policy out of it, or drops a marker, fails here instead of passing by checking nothing.
+    const start = sql.indexOf("-- reminders: policies begin");
+    const end = sql.indexOf("-- reminders: policies end");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const region = sql.slice(start, end);
+    const policies = region.split(";").filter((st) => /create\s+policy/i.test(st));
+    for (const t of ["push_subscriptions", "reminders"]) {
+      for (const cmd of ["select", "insert", "update", "delete"]) {
+        const found = policies.filter(
+          (st) => new RegExp(`\\bon\\s+public\\.${t}\\b`, "i").test(st) && new RegExp(`\\bfor\\s+${cmd}\\b`, "i").test(st),
+        );
+        expect(found, `${t} ${cmd} policy`).toHaveLength(1);
+        expect(found[0], `${t} ${cmd} policy names auth.uid()`).toMatch(/auth\.uid\(\)/i);
+      }
+    }
+    expect(policies).toHaveLength(8);
+    expect(region).not.toMatch(/has_pro/i);
+  });
+
+  it("clears the sent mark only when the block's moment moved", () => {
+    // the once-per-occurrence rule lives in this one clause
+    expect(/on\s+conflict[^;]*\bsent_at\s*=\s*case\s+when[^;]*\bat\b[^;]*is\s+distinct\s+from/is.test(sql)).toBe(true);
+  });
+
+  it("uploads per device, under the caller's own rights, with no Pro check", () => {
+    const fn = sql.slice(sql.indexOf("function public.set_reminders"));
+    expect(fn).toMatch(/set_reminders\(p_endpoint text, p_reminders jsonb\)/i);
+    expect(fn).toMatch(/security invoker/i);
+    expect(fn).toMatch(/42501/);
+    expect(fn).toMatch(/revoke execute on function public\.set_reminders\(text, jsonb\) from public, anon/i);
+    expect(fn).toMatch(/grant execute on function public\.set_reminders\(text, jsonb\) to authenticated/i);
+    expect(fn).not.toMatch(/has_pro/i);
+  });
+
+  it("deletes the device's rows that are not in the upload, and all of them for an empty upload", () => {
+    // a null in a NOT IN list deletes nothing, so the ids are collected with nulls stripped and
+    // compared with <> all over an array; an empty array makes <> all true for every row.
+    const fn = sql.slice(sql.indexOf("function public.set_reminders"));
+    expect(fn).toMatch(/delete\s+from\s+public\.reminders[^;]*<>\s*all\s*\(\s*v_ids\s*\)/is);
+    expect(fn).not.toMatch(/not\s+in\b/i);
+    expect(fn).toMatch(/coalesce\([^;]*'\{\}'/is);
+  });
+});
