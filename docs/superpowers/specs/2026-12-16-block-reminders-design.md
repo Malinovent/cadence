@@ -182,7 +182,14 @@ device computes the same set from the same synced week and so every allowed devi
 what notifications normally do.
 
 It uploads on launch, when the page becomes visible, and whenever the data changes (debounced), plus
-when the day rolls over while the app is open. That last one matters: week 0 is always *this* week
+when the day rolls over while the app is open.
+
+**Correction (2026-12-17, found in a review of the finished branch):** that list was missing
+`online`. This app is local-first and advertises offline use, so setting a reminder with no
+connection is an ordinary act, not an error — and the lane's only answer to a failed upload is to
+say so and wait for the next trigger. On a subway, with the tab left open and no further edit, the
+reminder would have gone unsent until midnight. The lane now listens for `online` beside
+`visibilitychange`, as `src/sync/useSync.ts` has always done for the sync engine. That last one matters: week 0 is always *this* week
 (`src/lib/now.ts`), so the same block maps to a new date each week, and a set uploaded today runs out.
 The horizon is the two weeks the app itself holds; if nobody opens Rebalance for a fortnight the
 reminders lapse, which is honest — reminders follow use rather than outliving it.

@@ -53,6 +53,14 @@ Supabase changes its dashboard now and then. If a button has a slightly differen
 
 ## Part 3 — Deploy the function
 
+> **If you have changed `supabase/functions/send-reminders/index.ts`, typecheck it before you deploy.** Nothing in `npm run build` or `npm test` reads that file: `tsconfig.app.json` covers `src` only, and the test suite reaches it as plain text. (Its judgement lives beside it in `push.ts`, which a test does import and so does get typechecked — which is what makes the gap easy to miss.) With [Deno](https://deno.land) installed:
+>
+> ```sh
+> deno check supabase/functions/send-reminders/index.ts
+> ```
+>
+> A pass prints `Check file:///…/index.ts` and nothing else. Treat anything it does report as real: no check has ever been run over this file, here or in CI, so a first run is as likely to find something that was always there as something you just wrote. A typo in a table or column name in the PostgREST chain, or a row shape that no longer matches the table, reaches a live run before anything else says so.
+
 6. In the terminal, in the project folder:
 
    ```sh
@@ -68,8 +76,17 @@ Supabase changes its dashboard now and then. If a button has a slightly differen
 
 ## Part 4 — Run the database file again
 
+> **Was an earlier draft of the reminders tables ever pasted into this project?** If you are not sure, assume it was. (A brand new project: it wasn't — skip this box.) Run these two lines in the **SQL Editor** before step 8, reminders first:
+>
+> ```sql
+> drop table if exists public.reminders;
+> drop table if exists public.push_subscriptions;
+> ```
+>
+> `create table if not exists` does **not** upgrade a table that is already there, and an earlier draft's `reminders` keyed its foreign key on `endpoint` alone. That single-layer key is the precise hole the current `(user_id, endpoint)` one exists to close — the one that would otherwise let a client write reminders onto another person's device. Dropping the two tables deletes only pending reminders and device registrations, which each device re-creates the next time it turns a reminder on. ([REMINDERS_CHECK.md](REMINDERS_CHECK.md) Stage 1 is how you confirm afterwards which key this project ended up with.)
+
 8. Open **SQL Editor**, paste all of `supabase/schema.sql`, and **Run**. Reminders need two things this adds: the tables themselves, and the index the sender searches with. You should see **Success. No rows returned**.
-   - Running it again changes nothing else. It is safe at any time.
+   - Once the tables are the current ones, running the file again changes nothing else, and it is safe at any time. Not before: the file adds whatever is missing, but never rebuilds a table that is already there — which is what the box above is for.
 
 > **Never edit `set_reminders` (or any other function in that file) in the dashboard.** Change `supabase/schema.sql` and paste the whole file again. The app has a test pinning the exact wording of one of that function's error messages, because that message is how a device notices its reminders were pointed at an endpoint it no longer owns, and re-registers itself. A dashboard edit is the one change that leaves every test green while that repair quietly stops happening.
 
@@ -133,7 +150,7 @@ Reminders only arrive on a phone or computer where Rebalance is **installed** (o
 - **The log shows pushes refused with 401.** The public key in the app's build and the private key in the secrets are from different pairs. Redo Parts 2 and 6 with one pair.
 - **The switch never asks for permission, and the log shows nothing at all.** `VITE_VAPID_PUBLIC_KEY` is missing from the build that serves the app (Part 6), so no device ever subscribed. Nothing in the database will look wrong.
 - **A reminder arrived very late.** It shouldn't: anything more than ten minutes past its moment is marked sent and dropped on purpose, because a reminder hours late is worse than none. If one still arrives late, the push service held it — the function asks them not to hold it longer than ten minutes.
-- **Someone signed in on a second device.** Each device gets its own reminders, so both will ring. A device that is signed out, or whose notifications were switched off, is cleaned up by the sender the next time it tries: the push service answers "gone", and the subscription and its reminders are deleted.
+- **Someone signed in on a second device.** Each device gets its own reminders, so both will ring. Signing out on a device deletes its registration and its pending reminders there and then, so nothing more is sent to it. A device whose notifications were switched off in the phone's own settings is a different case: the app notices (its switch reads off and it stops uploading) but leaves the registration where it is, so that one is cleaned up by the sender the next time it tries — the push service answers "gone", and the subscription and its reminders are deleted.
 
 ## What this stores, and for how long
 
