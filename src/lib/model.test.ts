@@ -231,3 +231,38 @@ describe("normalizeData", () => {
     expect(normalizeData({ tasks: null })).toEqual({ data: defaultData(), dropped: 0 });
   });
 });
+
+describe("a block's reminder", () => {
+  it("keeps a block's reminder", () => {
+    const { data } = normalizeData({ weeks: [[block({ id: "a", remind: 25 })], []] });
+    expect(data.weeks[0][0].remind).toBe(25);
+  });
+  it("keeps a reminder at the start of the block", () => {
+    const { data } = normalizeData({ weeks: [[block({ id: "a", remind: 0 })], []] });
+    expect(data.weeks[0][0].remind).toBe(0);
+  });
+  it("keeps a reminder at both ends of the range", () => {
+    const { data } = normalizeData({ weeks: [[block({ id: "a", remind: 1440 })], []] });
+    expect(data.weeks[0][0].remind).toBe(1440);
+  });
+  it.each([-5, 1441, Number.NaN, "25"])("drops a reminder of %p and counts it", (bad) => {
+    const { data, dropped } = normalizeData({ weeks: [[block({ id: "a", remind: bad })], []] });
+    expect(data.weeks[0][0].remind).toBeUndefined();
+    expect(dropped).toBe(1);
+  });
+  it.each([null, undefined])("reads %p as simply no reminder, not as damage", (absent) => {
+    const { data, dropped } = normalizeData({ weeks: [[block({ id: "a", remind: absent })], []] });
+    expect(data.weeks[0][0].remind).toBeUndefined();
+    expect(dropped).toBe(0);
+  });
+  it("keeps a reminder through an export and import round trip", () => {
+    const { data } = normalizeData(
+      JSON.parse(JSON.stringify(normalizeData({ weeks: [[block({ id: "a", remind: 25 })], []] }).data)),
+    );
+    expect(data.weeks[0][0].remind).toBe(25);
+  });
+  it("keeps a reminder on a template block", () => {
+    const { data } = normalizeData({ templates: [{ id: "t", name: "T", blocks: [block({ remind: 10 })] }] });
+    expect(data.templates[0].blocks[0].remind).toBe(10);
+  });
+});

@@ -3,6 +3,7 @@ import {
   addCat,
   addTag,
   advanceWeek,
+  applyDayTemplate,
   applyTemplate,
   deleteTemplate,
   moveBlock,
@@ -13,6 +14,7 @@ import {
   replaceAll,
   resetStats,
   resize,
+  saveDayTemplate,
   saveTemplate,
   toggleDone,
   updateBlock,
@@ -192,6 +194,21 @@ describe("templates", () => {
     ]);
     expect(out.weeks[1][0].catIds).not.toBe(withTpl.templates[0].blocks[0].catIds);
     expect(applyTemplate(withTpl, 1, "nope")).toBe(withTpl);
+  });
+  it("carries a reminder into a template and back out again", () => {
+    // JP, 2026-12-16: templates hold notifications. This is the only way a reminder
+    // survives a roll forward, so it is pinned here rather than left to Omit<>.
+    const d = base({ weeks: [[blk("a", { remind: 25 }), blk("b", { day: 1 })], []] });
+    const withTpl = saveTemplate(d, 0, "T", { uid: () => "t1" });
+    expect(withTpl.templates[0].blocks.map((b) => b.remind)).toEqual([25, undefined]);
+    const out = applyTemplate(withTpl, 1, "t1", { uid: seq() });
+    expect(out.weeks[1].map((b) => b.remind)).toEqual([25, undefined]);
+  });
+  it("carries a reminder through a day template too", () => {
+    const d = base({ weeks: [[blk("a", { remind: 0 })], []] });
+    const withTpl = saveDayTemplate(d, 0, 0, "D", { uid: () => "t1" });
+    const out = applyDayTemplate(withTpl, 1, "t1", 3, { uid: seq() });
+    expect(out.weeks[1][0].remind).toBe(0);
   });
   it("strips tags of categories deleted after the save and drops untagged blocks", () => {
     const d = deepFreeze(

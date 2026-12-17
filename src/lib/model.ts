@@ -26,6 +26,9 @@ export type Block = {
   done: boolean;
   buffer?: true; // S1.2: unassigned buffer time; catIds is [] and it never counts toward an area
   sourceTaskId?: string; // S1.5: the block was made by dropping this task on empty time
+  // remind: optional (JP, 2026-12-16); minutes before the start that a notification should arrive,
+  // 0 = at the start, absent = none, 0–1440. An older copy of the app drops it, nothing else changes.
+  remind?: number;
 };
 export type TemplateBlock = Omit<Block, "id" | "done">;
 // `day: true` (JP, 2026-11-08): a day template, its blocks all on day 0 and used on any one day.
@@ -157,6 +160,10 @@ export const normalizeData = (partial: unknown, lang: "en" | "fr" = "en"): { dat
     // anywhere midnight to midnight (JP, 2026-11-07: the calendar's hours are a setting). An older
     // copy of the app still drops blocks outside 7:00–23:00: open the app on every device once.
     if (!isNum(start) || !isNum(mins) || mins < STEP || start < 0 || start + mins > 24 * 60) return null;
+    // null or missing is simply no reminder; a present but wrong-typed or out-of-range value is damage
+    const r: unknown = (p as Record<string, unknown>).remind;
+    const remind = typeof r === "number" && Number.isFinite(r) && r >= 0 && r <= 1440 ? { remind: r } : {};
+    if (r != null && !("remind" in remind)) dropped++;
     // S1.2: a buffer belongs to no area (any stray tags are ignored)
     if (p.buffer === true)
       return {
@@ -167,6 +174,7 @@ export const normalizeData = (partial: unknown, lang: "en" | "fr" = "en"): { dat
         label: typeof p.label === "string" ? p.label : "",
         desc: typeof p.desc === "string" ? p.desc : "",
         buffer: true,
+        ...remind,
       };
     const catIds: string[] = [];
     for (const c of p.catIds) if (typeof c === "string" && catSet.has(c) && !catIds.includes(c)) catIds.push(c);
@@ -179,6 +187,7 @@ export const normalizeData = (partial: unknown, lang: "en" | "fr" = "en"): { dat
       mins,
       label: typeof p.label === "string" ? p.label : "",
       desc: typeof p.desc === "string" ? p.desc : "",
+      ...remind,
     };
   };
   const countRaw = (list: unknown): number => (Array.isArray(list) ? list.length : list == null ? 0 : 1);
