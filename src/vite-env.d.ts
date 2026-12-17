@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_MOVED_TO?: string;
   /** the old addresses the new one accepts weeks from; default https://malinovent.github.io */
   readonly VITE_HANDOFF_FROM?: string;
+  /** Web Push public (VAPID) key, base64url; the private half lives only on the server. Missing: reminders can't subscribe. */
+  readonly VITE_VAPID_PUBLIC_KEY?: string;
   /** where the app is served: /cadence/ (default) or /app/ (vite.config.ts) */
   readonly VITE_BASE?: string;
 }

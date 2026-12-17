@@ -101,6 +101,7 @@
 - `src/sync/client.ts` — Supabase client from env, or `null` (local-only)
 - `src/sync/supabaseClient.ts` — `SyncClient` adapter over supabase-js (OTP auth, row select, `push_state` RPC, error mapping); `syncClient` (null when unconfigured)
 - `src/sync/engine.ts` — framework-free sync orchestration over an injected `SyncClient` + store: session, pull triggers, debounced single-flight push, status, conflict; `engine.test.ts` (fake backend, fake timers)
+- `src/sync/pushDevice.ts` — this device's push side, not behind Pro: `pushState` (never asks), `askAndSubscribe` (from a tap; registers the endpoint row, rotates it once if another account holds it), `dropDevice` (sign-out: row and subscription together); `pushDevice.test.ts` (stubbed browser APIs, fake Supabase)
 - `src/sync/useSync.ts` — React hook: one engine per mount, DOM triggers (visibility, online/offline), state + actions for the UI
 - `src/interaction/engine.ts` — Pointer Events engine (framework-free): press → long-press / 4px → drag → drop, edge resizes, autoscroll, scroll lock, click suppression; `engine.test.ts` (jsdom)
 - `src/interaction/dom.ts` — browser side of the engine: grid measuring (`data-row-h` / `data-day` / `data-block-id` contract), drag ghost, click swallowing, coarse-pointer query, phone dock top (`dockTop`)
