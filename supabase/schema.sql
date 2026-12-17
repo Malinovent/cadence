@@ -348,3 +348,37 @@ $$;
 
 revoke execute on function public.set_reminders(text, jsonb) from public, anon;
 grant execute on function public.set_reminders(text, jsonb) to authenticated;
+
+-- The sender (supabase/functions/send-reminders) asks once a minute for the rows that are armed and
+-- already due. A partial index over the armed rows only answers that without reading the table, and
+-- stays small: a row leaves the index the moment it is marked sent.
+create index if not exists reminders_due_idx on public.reminders (at) where sent_at is null;
+
+-- ---------------------------------------------------------------------------
+-- Sending the reminders: the one part of this file JP runs by hand.
+--
+-- It is left commented out on purpose. cron.schedule has to carry the project's service_role key,
+-- which must never be committed, and pg_cron / pg_net are enabled per project. docs/REMINDERS_SETUP.md
+-- is the click-through; in short, copy the block below into the SQL editor with YOUR_PROJECT_REF and
+-- YOUR_SERVICE_ROLE_KEY filled in from the dashboard, and run it once.
+--
+-- To change the schedule later, run select cron.unschedule('send-reminders'); first.
+--
+-- create extension if not exists pg_cron;
+-- create extension if not exists pg_net;
+--
+-- select cron.schedule(
+--   'send-reminders',
+--   '* * * * *',
+--   $$
+--   select net.http_post(
+--     url := 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/send-reminders',
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'Authorization', 'Bearer YOUR_SERVICE_ROLE_KEY'
+--     ),
+--     timeout_milliseconds := 20000
+--   );
+--   $$
+-- );
+-- ---------------------------------------------------------------------------

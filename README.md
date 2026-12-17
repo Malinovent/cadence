@@ -16,6 +16,7 @@ Cadence is a two-week planner for balancing time across categories (work, rest, 
 - Installable PWA that works offline
 - Phone day view with touch drag, resize and swipe between days
 - Optional sync between devices via Supabase (email code sign-in)
+- Block reminders as notifications (free, needs an account; setup in docs/REMINDERS_SETUP.md)
 
 ## Development
 
@@ -38,6 +39,14 @@ Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_ANON_KEY`. Full backend setup (project, schema, auth emails,
 GitHub variables) is in [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 Without these variables the app runs local-only and hides sign-in.
+
+## Reminders configuration
+
+Block reminders are sent by a Supabase Edge Function (`supabase/functions/send-reminders/`) that a
+per-minute `pg_cron` job calls. They need an account but not Pro. The VAPID key pair, the function's
+secrets, the cron line and the `VITE_VAPID_PUBLIC_KEY` variable — in the **site repo's** build as
+well as this one — are in [docs/REMINDERS_SETUP.md](docs/REMINDERS_SETUP.md). The private key lives
+only in Supabase's own secret storage; nothing secret belongs in this repository.
 
 ## Deploy
 

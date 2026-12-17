@@ -22,4 +22,11 @@ describe("the service worker's precache", () => {
     expect(sw).toMatch(/^self\.skipWaiting\(\);/m);
     expect(sw).toContain("self.clients.claim()");
   });
+
+  it("hands an arriving push, and a tap on it, to the handlers sw.push.test.ts covers", () => {
+    // sw.push.test.ts calls onPush and onNotificationClick directly; only this sees whether the
+    // worker ever registers them, which is the one line that makes the whole feature arrive.
+    expect(sw).toMatch(/^self\.addEventListener\("push", onPush\);/m);
+    expect(sw).toMatch(/^self\.addEventListener\("notificationclick", onNotificationClick\);/m);
+  });
 });

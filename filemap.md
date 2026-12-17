@@ -13,7 +13,11 @@
 - `docs/SIGNIN_SETUP.md` — guide for the user: Pro in the database, Google and Apple sign-in, the GitHub variables that switch them on
 - `docs/PADDLE_SETUP.md` — guide for the user: Paddle sandbox and live, product and price, tokens, webhook, secrets, test purchase
 - `docs/DOMAIN_MOVE.md` — the app at rebalanceweek.com/app/: how the two repos build it, the going-live order, the old address's move card
-- `supabase/schema.sql` — sync backend: `entitlements` (+ `pro`), `has_pro()`, `cadence_state` table with RLS policies that need Pro, `push_state` LWW function, `delete_my_account` (idempotent; pasted into the Supabase SQL editor)
+- `docs/REMINDERS_SETUP.md` — guide for the user: the VAPID pair, the function's secrets, deploying `send-reminders`, the per-minute cron line, and `VITE_VAPID_PUBLIC_KEY` in the site repo's build (the step that is silent when missed)
+- `supabase/schema.sql` — sync backend: `entitlements` (+ `pro`), `has_pro()`, `cadence_state` table with RLS policies that need Pro, `push_state` LWW function, `delete_my_account`; reminders (free): `push_subscriptions`, `reminders`, their RLS, `set_reminders`, the armed-and-due index, and the per-minute `cron.schedule` left commented out for JP to fill in (idempotent; pasted into the Supabase SQL editor)
+- `supabase/functions/send-reminders/index.ts` — the Supabase Edge Function pg_cron calls every minute: takes the armed, due reminders, sends each to the device its row names, marks it sent, drops one more than ten minutes late, and deletes a subscription the push service reports gone (404/410). Secrets come from the environment; it only runs once deployed
+- `supabase/functions/send-reminders/push.ts` — the sender's pure half, Web Crypto only: Web Push payload encryption (RFC 8291/8188) and the VAPID signature (RFC 8292), `isTooLate` (the ten-minute late window), `isGone`; no Deno, so `npm test` runs it
+- `src/sync/sendReminders.test.ts` — the sender: a real signed, encrypted push opened again from the subscribed device's side, the late window and the gone statuses; plus `index.ts` and `schema.sql` read as text (no key in the repository, the armed-and-due query, the prune, the commented cron line)
 - `src/sync/schema.test.ts` — reads `supabase/schema.sql` as text and pins the table privileges the browser needs (a missing grant fails with 42501 before RLS runs, which the app can only show as "sync error")
 - `.env.example` — env keys (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`); copy to `.env.local` (gitignored) for dev
 - `legacy/cadence.html` — original single-file app; read-only reference
@@ -27,7 +31,8 @@
 - `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` — TypeScript project configs
 - `eslint.config.js` — ESLint flat config
 - `src/main.tsx` — imports self-hosted fonts (@fontsource), mounts `<App/>` in StrictMode
-- `src/sw.ts` — the app's own service worker (built by `vite-plugin-pwa` injectManifest): precaches `self.__WB_MANIFEST`, clears outdated caches, falls back to `index.html` for navigations; tested by `src/sw.config.test.ts` (which pins the precache globs)
+- `src/sw.ts` — the app's own service worker (built by `vite-plugin-pwa` injectManifest): precaches `self.__WB_MANIFEST`, clears outdated caches, falls back to `index.html` for navigations, and registers the two reminder handlers; tested by `src/sw.config.test.ts` (which pins the precache globs and both registrations)
+- `src/sw.push.ts` — the worker's notification half, as plain functions: `onPush` (shows the pushed title and body, tagged with the block id so two blocks at one minute don't collapse) and `onNotificationClick` (focuses an open Rebalance, or opens one at the worker's own scope); `sw.push.test.ts` (jsdom, worker globals stubbed)
 - `src/vite-env.d.ts` — Vite client types + typed `import.meta.env` sync vars
 - `src/App.tsx` — header + view switch; owns UI state (view, active week, stats range, editing id, phone selected day); picks phone vs desktop grid props; starts `useSync` and wires its state to the header, Settings and the conflict banner; closes the editor / disarms tap-to-place when a server copy is applied
 - `src/styles.ts` — `S.*` style objects and tokens
