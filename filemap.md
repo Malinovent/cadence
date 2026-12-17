@@ -20,13 +20,14 @@
 - `handoff/cadence-export.html` — migration file: byte copy of `legacy/cadence.html` plus one marked block (`<!-- cadence-export:start/end -->`) adding an "↓ Export my data" button that downloads the five `cadence:*` keys as the export envelope; tested by `src/lib/legacyExport.test.ts`
 - `package.json` — npm scripts and dependencies (`npm run icons` regenerates `public/` icons)
 - `index.html` — Vite entry HTML (title, favicons, apple-touch-icon, iOS/PWA meta tags, `viewport-fit=cover`, root div)
-- `vite.config.ts` — Vite + Vitest + `vite-plugin-pwa` config (base from `VITE_BASE`: `/cadence/` by default, `/app/` on rebalanceweek.com; web manifest, Workbox generateSW precache)
+- `vite.config.ts` — Vite + Vitest + `vite-plugin-pwa` config (base from `VITE_BASE`: `/cadence/` by default, `/app/` on rebalanceweek.com; web manifest, Workbox injectManifest precache; exports `workboxOptions`)
 - `assets/icon.svg` — app icon source art (180×180, opaque); edit this, then run `npm run icons`
 - `scripts/icons.mjs` — renders `assets/icon.svg` into the icons in `public/` (sharp)
 - `public/` — generated, committed icons copied as-is into the build: `favicon.ico`, `favicon.svg`, `apple-touch-icon-180x180.png`, `pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`
 - `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` — TypeScript project configs
 - `eslint.config.js` — ESLint flat config
 - `src/main.tsx` — imports self-hosted fonts (@fontsource), mounts `<App/>` in StrictMode
+- `src/sw.ts` — the app's own service worker (built by `vite-plugin-pwa` injectManifest): precaches `self.__WB_MANIFEST`, clears outdated caches, falls back to `index.html` for navigations; tested by `src/sw.config.test.ts` (which pins the precache globs)
 - `src/vite-env.d.ts` — Vite client types + typed `import.meta.env` sync vars
 - `src/App.tsx` — header + view switch; owns UI state (view, active week, stats range, editing id, phone selected day); picks phone vs desktop grid props; starts `useSync` and wires its state to the header, Settings and the conflict banner; closes the editor / disarms tap-to-place when a server copy is applied
 - `src/styles.ts` — `S.*` style objects and tokens

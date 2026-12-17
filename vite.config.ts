@@ -17,6 +17,16 @@ const baseFor = (mode: string): string => {
   return `/${b.replace(/^\/+|\/+$/g, "")}/`.replace(/^\/\/$/, "/");
 };
 
+// What the service worker precaches (carried over unchanged from the generated worker).
+// Not injectManifest options, so they live in src/sw.ts instead: the navigation fallback
+// (a NavigationRoute) and cleanupOutdatedCaches().
+export const workboxOptions = {
+  // manifest.webmanifest is always added by the plugin, so it is not globbed (avoids a duplicate entry).
+  globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico}"],
+  // Only the latin font subsets are precached; other subsets stay online-only.
+  globIgnores: ["**/node_modules/**/*", "**/*-latin-ext-*.woff2", "**/*-vietnamese-*.woff2"],
+};
+
 export default defineConfig(({ mode }) => {
   const base = baseFor(mode);
   return {
@@ -55,15 +65,10 @@ export default defineConfig(({ mode }) => {
             },
           ],
         },
-        workbox: {
-          // manifest.webmanifest is always added by the plugin, so it is not globbed (avoids a duplicate entry).
-          globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico}"],
-          // Only the latin font subsets are precached; other subsets stay online-only.
-          globIgnores: ["**/node_modules/**/*", "**/*-latin-ext-*.woff2", "**/*-vietnamese-*.woff2"],
-          // Relative to the service worker, i.e. <base>index.html.
-          navigateFallback: "index.html",
-          cleanupOutdatedCaches: true,
-        },
+        strategies: "injectManifest",
+        srcDir: "src",
+        filename: "sw.ts",
+        injectManifest: workboxOptions,
       }),
     ],
     test: {
