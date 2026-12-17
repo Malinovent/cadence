@@ -17,4 +17,9 @@ describe("the service worker's precache", () => {
     expect(sw).toMatch(/^cleanupOutdatedCaches\(\);/m);
     expect(sw).toContain('createHandlerBoundToURL("index.html")');
   });
+
+  it("takes over from the old worker at once, as autoUpdate did", () => {
+    expect(sw).toMatch(/^self\.skipWaiting\(\);/m);
+    expect(sw).toContain("self.clients.claim()");
+  });
 });
