@@ -156,3 +156,5 @@
 - `.github/workflows/deploy.yml` — CI: test, lint, build, deploy to GitHub Pages
 - `handoff/INSTALL-IPHONE.md` — one-page install + sign-in note for the end user
 - `docs/superpowers/specs/2026-11-17-sign-in-first-design.md`, `docs/superpowers/plans/2026-11-17-sign-in-first.md` — sign-in first: design and build plan
+- `docs/superpowers/specs/2026-12-16-block-reminders-design.md` — block reminders: the design (a reminder switch and lead time on a block, web push from Supabase)
+- `docs/superpowers/plans/2026-12-16-block-reminders.md` — block reminders: the build plan, nine tasks (the service worker first)
