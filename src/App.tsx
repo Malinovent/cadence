@@ -712,6 +712,7 @@ export default function App() {
           onReplace={onReplace}
           sync={sync.configured ? { ...sync, onSignIn: () => setSignInAsked(true) } : null}
           device={pushDevice}
+          phone={isPhone}
           earlyBird={earlyBird}
           onReplayIntro={onb.replay}
           dayHours={dayHours}

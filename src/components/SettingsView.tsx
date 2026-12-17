@@ -22,7 +22,7 @@ import { applyTheme, readTheme, writeTheme } from "../state/themePrefs";
 import { readDoneStyle, writeDoneStyle } from "../state/doneStylePrefs";
 import { DONE_STYLES, SOFT_TINT, SOLID_TEXT, SOLID_TEXT_SOFT, SOLID_TICK, type DoneStyle } from "../lib/doneStyle";
 import { withAlpha } from "../lib/gesture";
-import { remindDevice } from "../lib/remindUi";
+import { noteKey, remindDevice } from "../lib/remindUi";
 import { dropDevice } from "../sync/pushDevice";
 import { useReminderUpload } from "../sync/reminderUpload";
 import type { PushDevice } from "../sync/usePushState";
@@ -70,6 +70,7 @@ export default function SettingsView({
   onDayHours,
   onResetStats,
   device,
+  phone,
 }: {
   data: CadenceData;
   onReplace: (next: CadenceData) => void;
@@ -86,6 +87,8 @@ export default function SettingsView({
   onResetStats: () => void;
   /** this device's notification state, read once by App */
   device: PushDevice;
+  /** which surface this is: required, so a screen can't forget to say where its settings live */
+  phone: boolean;
 }) {
   const { m } = useI18n();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -220,7 +223,7 @@ export default function SettingsView({
         <div style={S.setCard}>
           {sync ? (
             <AccountSync {...sync}>
-              <RemindersRow device={device} onSignIn={sync.onSignIn} />
+              <RemindersRow device={device} phone={phone} onSignIn={sync.onSignIn} />
               {dataRows}
             </AccountSync>
           ) : (
@@ -291,7 +294,7 @@ function ResetStatsRow({ onReset }: { onReset: () => void }) {
  * Block reminders on this device (JP, 2026-12-16): whether it will receive them, and the way to stop
  * them here. Not behind Pro — reminders need an account, nothing more — so it sits by Sync, not in it.
  */
-function RemindersRow({ device, onSignIn }: { device: PushDevice; onSignIn: () => void }) {
+function RemindersRow({ device, phone, onSignIn }: { device: PushDevice; phone: boolean; onSignIn: () => void }) {
   const { m } = useI18n();
   const upload = useReminderUpload();
   const [busy, setBusy] = useState(false);
@@ -306,8 +309,16 @@ function RemindersRow({ device, onSignIn }: { device: PushDevice; onSignIn: () =
     setBusy(false);
   };
   // "on" and "off" are this row's own two sentences; every other note is the one a block shows
+  // noteKey, not m.editor[note] directly: this row's "notifications are off" has to send a phone to
+  // its own settings, exactly as a block's does, or it names a place that isn't there
   const sentence =
-    note === null ? null : note === "on" ? m.settings.remindDeviceOn : note === "off" ? m.settings.remindDeviceOff : m.editor[note];
+    note === null
+      ? null
+      : note === "on"
+        ? m.settings.remindDeviceOn
+        : note === "off"
+          ? m.settings.remindDeviceOff
+          : m.editor[noteKey(note, phone)];
   // This row sits right under "Not syncing: … Your weeks stay on this device." A free account's
   // weeks do stay; a reminder's title and time do not, and this is the screen that sentence is on.
   const hint = !sentence ? undefined : stop ? `${sentence} ${m.editor.remindLeaves}` : sentence;
