@@ -58,6 +58,8 @@ type Props = {
   /** the phone's week (JP, 2026-11-08): seven slim columns that do everything the day does */
   narrow?: boolean;
   onMoveToDay?: (p: BlockT, day: number) => void; // editor day chips (default: moveBlock)
+  /** the app's sign-in page: the block editor's reminder row offers it when there is no account */
+  onSignIn: () => void;
   onEmptyTap?: (tap: SlotTap) => void; // S1.6: tap on empty time with nothing armed
   slotMark?: { day: number; start: number } | null; // S1.6: the slot the add window is for
   bounds?: Bounds; // the hours shown (Settings → Your day, widened to hold every block); 7:00–23:00
@@ -83,6 +85,7 @@ export default function WeekGrid({
   phone,
   narrow = false,
   onMoveToDay: onMoveToDayProp,
+  onSignIn,
   onEmptyTap,
   slotMark,
   bounds = DEFAULT_BOUNDS,
@@ -272,6 +275,7 @@ export default function WeekGrid({
                   onToggleDone={onToggleDone}
                   minsLeft={isNowBlock(p, week, point) ? minutesLeft(p, point) : null}
                   onMoveToDay={onMoveToDay}
+                  onSignIn={onSignIn}
                   actions={actions}
                   todos={singleTaskOf(tasks, p) ? [] : blockTasks(tasks, p.id)}
                   onToggleTask={(id) => actions.toggleTask(id)}

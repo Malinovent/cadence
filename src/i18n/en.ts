@@ -102,6 +102,22 @@ export const en = {
     deleteBlock: "Delete this block",
     days: "Day",
     areas: "Areas",
+    // block reminders (JP, 2026-12-16): the switch, the lead time, and a plain sentence for every
+    // state where this device can't receive one. Settings reads the sentences from here too, so
+    // both places say the same thing.
+    remind: "Remind me",
+    remindWhen: "When",
+    remindCustom: "Custom…",
+    remindMinutes: "minutes before",
+    remindOn: "Reminder set",
+    remindNeedsAccount: "Reminders need an account",
+    remindSignIn: "Sign in",
+    remindNeedsInstall: `Add ${APP_NAME} to your Home Screen to get reminders`,
+    remindDenied: `Notifications are off for ${APP_NAME} in your phone’s settings`,
+    remindUnsupported: "This browser can’t receive reminders",
+    remindNotReaching: "This device can’t reach your account, so these reminders may not arrive.",
+    // sync says weeks stay on this device, and they do; a reminder is not a week (JP, 2026-12-16)
+    remindLeaves: "Its title and time go to your account so it can send them.",
   },
   footer: {
     templates: "Templates",
@@ -245,6 +261,12 @@ export const en = {
     // sounds (JP, 2026-11-07)
     soundTitle: "Sounds",
     soundOff: "Off",
+    // block reminders (JP, 2026-12-16): whether this device will receive them, and how to stop here
+    remindTitle: "Reminders",
+    remindDeviceOn: "This device will receive your block reminders.",
+    remindDeviceOff: "This device isn’t receiving reminders. Turn one on from a block.",
+    remindStop: "Stop on this device",
+    remindStopping: "Stopping…",
     langTitle: "Language",
     langAuto: "Auto",
     langNames: { fr: "Français", en: "English" },

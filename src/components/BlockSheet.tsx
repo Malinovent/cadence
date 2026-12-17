@@ -8,6 +8,7 @@ import type { CadenceActions } from "../state/useCadence";
 import { useKeyboard } from "../state/useKeyboard";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
+import BlockRemind from "./BlockRemind";
 import BlockTasks from "./BlockTasks";
 
 type Props = {
@@ -18,6 +19,8 @@ type Props = {
   onClose: () => void;
   onDelete: () => void; // undoable: "Block deleted. Undo"
   onMoveToDay: (day: number) => void;
+  /** the app's sign-in page: the reminder row offers it when there is no account */
+  onSignIn: () => void;
   actions: Pick<CadenceActions, "updateBlock" | "addTag" | "removeTag" | "attachTask" | "detachTask">;
 };
 
@@ -43,7 +46,17 @@ const Trash = () => (
  * Delete (undoable) and Done beside it, so the keyboard never hides them. While typing, the sheet
  * rides above the keyboard.
  */
-export default function BlockSheet({ block: p, cats, tasks, weeks, onClose, onDelete, onMoveToDay, actions }: Props) {
+export default function BlockSheet({
+  block: p,
+  cats,
+  tasks,
+  weeks,
+  onClose,
+  onDelete,
+  onMoveToDay,
+  onSignIn,
+  actions,
+}: Props) {
   const { m } = useI18n();
   const kb = useKeyboard();
   const closeRef = useRef(onClose);
@@ -157,6 +170,8 @@ export default function BlockSheet({ block: p, cats, tasks, weeks, onClose, onDe
               })}
             </div>
           </div>
+          {/* the switch names itself, so it needs no section label of its own */}
+          <BlockRemind block={p} actions={actions} onSignIn={onSignIn} big />
           <BlockTasks block={p} cats={cats} tasks={tasks} weeks={weeks} actions={actions} big />
         </div>
       </div>

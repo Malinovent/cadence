@@ -1,5 +1,5 @@
 import type React from "react";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import AccountSync, { type AccountSyncProps } from "./AccountSync";
 import SetRow from "./SetRow";
 import { downloadText } from "../lib/download";
@@ -22,6 +22,9 @@ import { applyTheme, readTheme, writeTheme } from "../state/themePrefs";
 import { readDoneStyle, writeDoneStyle } from "../state/doneStylePrefs";
 import { DONE_STYLES, SOFT_TINT, SOLID_TEXT, SOLID_TEXT_SOFT, SOLID_TICK, type DoneStyle } from "../lib/doneStyle";
 import { withAlpha } from "../lib/gesture";
+import { remindDevice } from "../lib/remindUi";
+import { dropDevice, pushState, type PushState } from "../sync/pushDevice";
+import { useReminderUpload } from "../sync/reminderUpload";
 import type { Category } from "../lib/model";
 import { fmtDur } from "../lib/time";
 import { AreaIconView } from "./AreaIconView";
@@ -210,7 +213,16 @@ export default function SettingsView({
             <span>{m.settings.earlyThanks}</span>
           </div>
         )}
-        <div style={S.setCard}>{sync ? <AccountSync {...sync}>{dataRows}</AccountSync> : dataRows}</div>
+        <div style={S.setCard}>
+          {sync ? (
+            <AccountSync {...sync}>
+              <RemindersRow onSignIn={sync.onSignIn} />
+              {dataRows}
+            </AccountSync>
+          ) : (
+            dataRows
+          )}
+        </div>
       </SettingsGroup>
 
       <SettingsGroup id="help" title={m.settings.groups.help}>
@@ -268,6 +280,65 @@ function ResetStatsRow({ onReset }: { onReset: () => void }) {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Block reminders on this device (JP, 2026-12-16): whether it will receive them, and the way to stop
+ * them here. Not behind Pro — reminders need an account, nothing more — so it sits by Sync, not in it.
+ */
+const READ_FAILED = "could not read this device's notification state";
+
+function RemindersRow({ onSignIn }: { onSignIn: () => void }) {
+  const { m } = useI18n();
+  const upload = useReminderUpload();
+  const [push, setPush] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const alive = useRef(true);
+  // the flag is armed here, not at the first render: a remount (strict mode does one) reads again
+  useEffect(() => {
+    alive.current = true;
+    void pushState()
+      .then((s) => {
+        if (alive.current) setPush(s);
+      })
+      .catch((e) => console.warn(READ_FAILED, e));
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  const { note, stop, signIn } = remindDevice(push, upload);
+  const stopHere = async () => {
+    if (push?.kind !== "ready" || busy) return;
+    setBusy(true);
+    await dropDevice(push.endpoint);
+    const next = await pushState().catch((e) => (console.warn(READ_FAILED, e), null));
+    if (!alive.current) return;
+    setPush(next);
+    setBusy(false);
+  };
+  // "on" and "off" are this row's own two sentences; every other note is the one a block shows
+  const hint =
+    note === null ? undefined : note === "on" ? m.settings.remindDeviceOn : note === "off" ? m.settings.remindDeviceOff : m.editor[note];
+  return (
+    <SetRow label={m.settings.remindTitle} hint={hint}>
+      {stop && (
+        <button
+          type="button"
+          style={{ ...S.setLink, ...(busy ? { opacity: 0.5, cursor: "default" } : {}) }}
+          onClick={() => void stopHere()}
+          disabled={busy}
+        >
+          {busy ? m.settings.remindStopping : m.settings.remindStop}
+        </button>
+      )}
+      {signIn && (
+        <button type="button" style={S.setLink} onClick={onSignIn}>
+          {m.editor.remindSignIn}
+        </button>
+      )}
+    </SetRow>
   );
 }
 

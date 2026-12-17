@@ -11,6 +11,8 @@ import type { PushState } from "./pushDevice";
 import sql from "../../supabase/schema.sql?raw";
 import src from "./reminders.ts?raw";
 import { createReminderLane, isEndpointNotRegistered, NOT_YOUR_DEVICE, REMINDERS_DEBOUNCE_MS, type ReminderLane } from "./reminders";
+import { getReminderUpload, setReminderUpload, subscribeReminderUpload } from "./reminderUpload";
+import type { ReminderUpload } from "../lib/remindUi";
 
 const memStorage = (): StorageLike => {
   const map = new Map<string, string>();
@@ -329,5 +331,69 @@ describe("when the server does not know this device", () => {
 
   it("the text it matches is still what the schema raises", () => {
     expect(sql).toContain(`raise exception '${NOT_YOUR_DEVICE}' using errcode = '42501'`);
+  });
+});
+
+// Requirement: a failure the lane's self-healing does not cover (an ordinary refusal, an expired
+// token, the server down) must not be invisible. The switch on a block reads this.
+describe("whether this device's reminders are reaching the server", () => {
+  beforeEach(() => setReminderUpload("idle"));
+
+  it("says sent once the server accepts this device's set", async () => {
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("sent");
+  });
+
+  it("says failed when the upload is refused, and sent again when a later one gets through", async () => {
+    fc.results.push({ error: { code: "42501", message: "permission denied" } });
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("failed");
+    lane.refresh();
+    await settle();
+    expect(getReminderUpload()).toBe("sent");
+  });
+
+  it("says failed when the server cannot be reached at all", async () => {
+    fc.client.rpc = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }) as never;
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("failed");
+  });
+
+  it("says failed when registering this device again did not repair it", async () => {
+    fc.results.push({ error: { code: "42501", message: NOT_YOUR_DEVICE } });
+    askResult = { kind: "askable" }; // the re-registration did not end ready
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("failed");
+  });
+
+  it("claims nothing on a device that is not subscribed, and nothing after the lane stops", async () => {
+    current = { kind: "askable" };
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("idle");
+    lane.stop();
+    current = { kind: "ready", endpoint: "https://push.test/e1" };
+    startLane();
+    await settle();
+    expect(getReminderUpload()).toBe("sent");
+    lane.stop();
+    expect(getReminderUpload()).toBe("idle");
+  });
+
+  it("tells whoever is watching, and stops telling once they let go", () => {
+    const seen: ReminderUpload[] = [];
+    const off = subscribeReminderUpload(() => seen.push(getReminderUpload()));
+    setReminderUpload("failed");
+    setReminderUpload("failed"); // the same value again is not news
+    setReminderUpload("sent");
+    off();
+    setReminderUpload("failed");
+    expect(seen).toEqual(["failed", "sent"]);
   });
 });

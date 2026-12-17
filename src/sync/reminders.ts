@@ -7,6 +7,7 @@ import { dueReminders } from "../lib/remind";
 import type { LibWords } from "../lib/words";
 import type { CadenceStore } from "../state/store";
 import { askAndSubscribe, pushState, type PushState } from "./pushDevice";
+import { setReminderUpload } from "./reminderUpload";
 
 export const REMINDERS_DEBOUNCE_MS = 1500;
 
@@ -78,6 +79,7 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
     const state = await push.pushState(client);
     if (!running || state.kind !== "ready") {
       lastSent = null; // whatever the server holds is not ours to vouch for any more
+      setReminderUpload("idle"); // nothing to report: this device isn't subscribed
       return;
     }
     let endpoint = state.endpoint;
@@ -90,16 +92,24 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
       // The device holds a subscription whose server row is gone: register it again, retry ONCE.
       if (!running) return; // stopped mid-flight: a re-registration now has no lane left to follow it up
       const healed = await push.askAndSubscribe(client);
-      if (!running || healed.kind !== "ready") return;
+      if (!running) return;
+      if (healed.kind !== "ready") {
+        setReminderUpload("failed"); // the device could not be registered again: still not arriving
+        return;
+      }
       endpoint = healed.endpoint;
       error = await send(client, endpoint, body);
     }
     if (error) {
       console.warn("reminders not uploaded", error);
       lastSent = null;
+      // Every failure self-healing does not cover ends here: an ordinary refusal, an expired token,
+      // the server down. The switch must be able to say so rather than read as on for nothing.
+      setReminderUpload("failed");
       return;
     }
     lastSent = endpoint + "\n" + body;
+    setReminderUpload("sent");
   };
 
   // Single flight: a request made while one is running is remembered and run once afterwards.
@@ -113,6 +123,7 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
       await upload(force);
     } catch (e) {
       console.warn("reminders not uploaded", e);
+      setReminderUpload("failed");
     } finally {
       inFlight = false;
     }
@@ -149,6 +160,7 @@ export function createReminderLane(deps: ReminderLaneDeps): ReminderLane {
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
       again = null;
       lastSent = null;
+      setReminderUpload("idle"); // a stopped lane vouches for nothing
     },
     /** An upload now, whether or not anything changed: the page came back, the day rolled over. */
     refresh() {

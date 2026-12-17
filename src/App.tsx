@@ -615,6 +615,7 @@ export default function App() {
                 onPlaced={() => setArmedCatId(null)}
                 actions={live}
                 onMoveToDay={onMoveToDay}
+                onSignIn={() => setSignInAsked(true)}
                 onEmptyTap={setSlotTap}
                 slotMark={slotTap}
                 bounds={bounds}
@@ -681,6 +682,7 @@ export default function App() {
             deleteBlock(editingBlock.id);
           }}
           onMoveToDay={(day) => onMoveToDay(editingBlock, day)}
+          onSignIn={() => setSignInAsked(true)}
           actions={live}
         />
       )}

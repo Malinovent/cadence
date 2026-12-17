@@ -59,6 +59,7 @@
 - `src/lib/slotMenu.ts` — S1.6 tap empty time to add: what a pick places, where the window opens; `firstFreeStart` (keyboard add from a day header)
 - `src/lib/blockAria.ts` — a placed block's accessible name for keyboard and screen readers ("Rest, Mon · 9am–10am, done")
 - `src/lib/remind.ts` — block reminders: when one is due as a real moment (`remindAt`, right across a daylight-saving change), its wording (`remindLabel`, `remindText`), the presets, and every reminder still to come (`dueReminders`)
+- `src/lib/remindUi.ts` — what the "Remind me" control and the Settings row show: `remindControl` and `remindDevice` (the switch reads on only when this device can actually receive a reminder; every other state names its own sentence), `parseLead` (0–1440, null for nothing typed), `isCustomLead`, `REMIND_DEFAULT`
 - `src/lib/words.ts` — S1.9 the English wording of src/lib (`LibWords`, `LIB_EN`), passed to the lib's text functions
 - `src/lib/words.fr.ts` — S1.9 the same in Canadian French (`LIB_FR`)
 - `src/lib/describe.ts` — S1.10 neutral sentences about last week's ticked time per area
@@ -107,7 +108,8 @@
 - `src/sync/supabaseClient.ts` — `SyncClient` adapter over supabase-js (OTP auth, row select, `push_state` RPC, error mapping); `syncClient` (null when unconfigured)
 - `src/sync/engine.ts` — framework-free sync orchestration over an injected `SyncClient` + store: session, pull triggers, debounced single-flight push, status, conflict; `engine.test.ts` (fake backend, fake timers)
 - `src/sync/pushDevice.ts` — this device's push side, not behind Pro: `pushState` (never asks; `signed-out` without an account), `askAndSubscribe` (from a tap; registers the endpoint row, rotates a pre-existing endpoint once if another account holds it; client injected as a trailing parameter), `dropDevice` (sign-out: row and subscription together); `pushDevice.test.ts` (stubbed browser APIs, fake Supabase)
-- `src/sync/reminders.ts` — the reminder upload lane: `createReminderLane` (start/stop/refresh) sends this device's `dueReminders` to `set_reminders` keyed by its push endpoint; triggers are start, a debounced store change, page visible and `refresh()`; needs an account, never Pro, never touches `engine.ts`; a "not your device" refusal (`isEndpointNotRegistered`) re-registers once via `askAndSubscribe` and retries once; `reminders.test.ts` (fake client, injected push side, fake timers)
+- `src/sync/reminders.ts` — the reminder upload lane: `createReminderLane` (start/stop/refresh) sends this device's `dueReminders` to `set_reminders` keyed by its push endpoint; triggers are start, a debounced store change, page visible and `refresh()`; needs an account, never Pro, never touches `engine.ts`; a "not your device" refusal (`isEndpointNotRegistered`) re-registers once via `askAndSubscribe` and retries once; every other failure is reported through `reminderUpload.ts` so the switch can say so; `reminders.test.ts` (fake client, injected push side, fake timers)
+- `src/sync/reminderUpload.ts` — whether this device's reminders are reaching the server: the lane writes it, the block switch and the Settings row read it (`useReminderUpload`)
 - `src/sync/useReminders.ts` — React hook: one lane per mount, calls `refresh()` when `useNow`'s day changes
 - `src/sync/useSync.ts` — React hook: one engine per mount, DOM triggers (visibility, online/offline), state + actions for the UI
 - `src/interaction/engine.ts` — Pointer Events engine (framework-free): press → long-press / 4px → drag → drop, edge resizes, autoscroll, scroll lock, click suppression; `engine.test.ts` (jsdom)
@@ -137,9 +139,10 @@
 - `src/components/WeekBar.tsx` — above the grid: Week 1 / Week 2 switch, compact balanced weeks card, "Show areas and tasks" when the panel is hidden
 - `src/components/WeekFooter.tsx` — below the grid: templates, save current week, starter weeks (S1.8), roll forward
 - `src/components/WeekGrid.tsx` — day grid (`rowH` and `days` props; `phone` prop: Mon–Sun day strip instead of the head row, 52px time column, swipe to change day), drop preview / tag highlight, current-time line and clock tag, tap-to-place, block taps and right-click
-- `src/components/Block.tsx` — one placed block (states, gradient ring, round done tick, done tint, Now ring + minutes left, press/lift/tag-target looks, mouse edge handles, touch grips)
-- `src/components/BlockEditor.tsx` — inline title/description/tags editor (desktop, tablet), tasks to add or take out; touch-only day chips and delete; the title takes the cursor only with a mouse
-- `src/components/BlockSheet.tsx` — phone: a block in a floating sheet (day and time, Delete, Done on top; 44 px controls; rides above the keyboard)
+- `src/components/Block.tsx` — one placed block (states, gradient ring, round done tick, done tint, a bell when a reminder is set, Now ring + minutes left, press/lift/tag-target looks, mouse edge handles, touch grips)
+- `src/components/BlockEditor.tsx` — inline title/description/tags editor (desktop, tablet), a reminder switch, tasks to add or take out; touch-only day chips and delete; the title takes the cursor only with a mouse
+- `src/components/BlockSheet.tsx` — phone: a block in a floating sheet (day and time, Delete, Done on top; 44 px controls, a reminder switch; rides above the keyboard)
+- `src/components/BlockRemind.tsx` — "Remind me" on a block, shared by the popup and the sheet: the switch (its tap is what asks for permission and registers this device), the lead-time picker with a custom minutes field, and a plain sentence whenever this device can't receive one
 - `src/components/BlockTasks.tsx` — a block's tasks and the open tasks to add or move into it, shared by the popup and the sheet
 - `src/components/BalancedWeeksCard.tsx` — "N balanced weeks this season" card with a square per week
 - `src/components/StatsView.tsx` — Stats: season card (tap a week), any week with ‹ ›, last 12 weeks, empty state
@@ -148,7 +151,7 @@
 - `src/components/AreaTrends.tsx` — Stats, last 12 weeks: a column per week per area, the target dashed, "kept 5 of 7"
 - `src/components/GoalText.tsx` — an area's target, number first with its sign ("≥ 4 h at least"); the Areas list and Stats rows
 - `src/components/CategoriesView.tsx` — the Areas tab: a list (icon on colour, name, weekly goal); tap one to change its name, At least / At most / Between, hours and block length (− / ＋ in half hours), colour (palette or any), icon; delete asks first
-- `src/components/SettingsView.tsx` — "Your data": export / import with summary + confirm, download of the pre-guardrails copy, balanced-week rules, Your day (calendar hours), sounds, language; hosts "Account & sync" when sync is configured; About (what it is, show the introduction again, privacy and terms, help and feedback)
+- `src/components/SettingsView.tsx` — "Your data": export / import with summary + confirm, download of the pre-guardrails copy, balanced-week rules, Your day (calendar hours), sounds, language; hosts "Account & sync" when sync is configured, with a Reminders row for this device (whether it will receive them, and stopping them here); About (what it is, show the introduction again, privacy and terms, help and feedback)
 - `src/components/SignInPage.tsx` — the sign-in page, a page of its own (the app isn't drawn behind it): what the app opens on when signed out (until skipped on this device), and where Settings → Sync → Sign in leads; the sign-in form + "Continue without an account" or "Back to Settings"
 - `src/components/SignInForm.tsx` — Google / Apple, email + password sign in, create an account, reset link, new password (sign-in page and Settings)
 - `src/components/AccountSync.tsx` — Settings "Account & sync": conflict card, signed out a Sign in link to the sign-in page, signed-in email + status + sign out, "Delete my account" (asked first)

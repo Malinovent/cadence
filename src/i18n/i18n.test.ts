@@ -34,6 +34,27 @@ describe("French and English catalogues", () => {
     ];
     expect(same.filter((k) => !ALLOWED.includes(k))).toEqual([]);
   });
+  it("has the reminder wording in both languages", () => {
+    for (const cat of [en, fr]) {
+      expect(typeof cat.editor.remind).toBe("string");
+      expect(typeof cat.editor.remindWhen).toBe("string");
+      expect(typeof cat.editor.remindCustom).toBe("string");
+      expect(typeof cat.editor.remindMinutes).toBe("string");
+      expect(typeof cat.editor.remindOn).toBe("string");
+      expect(typeof cat.editor.remindNeedsAccount).toBe("string");
+      expect(typeof cat.editor.remindSignIn).toBe("string");
+      expect(typeof cat.editor.remindNeedsInstall).toBe("string");
+      expect(typeof cat.editor.remindDenied).toBe("string");
+      expect(typeof cat.editor.remindUnsupported).toBe("string");
+      expect(typeof cat.editor.remindNotReaching).toBe("string");
+      expect(typeof cat.editor.remindLeaves).toBe("string");
+      expect(typeof cat.settings.remindTitle).toBe("string");
+      expect(typeof cat.settings.remindDeviceOn).toBe("string");
+      expect(typeof cat.settings.remindDeviceOff).toBe("string");
+      expect(typeof cat.settings.remindStop).toBe("string");
+      expect(typeof cat.settings.remindStopping).toBe("string");
+    }
+  });
   it("speak to the person the same way in both: functions give text", () => {
     expect(fr.week.ticked(2, 6)).toBe("2 blocs cochés sur 6 cette semaine");
     expect(en.week.ticked(1, 1)).toBe("1 of 1 block ticked this week");

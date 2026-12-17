@@ -3,6 +3,7 @@ import type { Block, Category, Task } from "../lib/model";
 import type { CadenceActions } from "../state/useCadence";
 import { ink, paper, S } from "../styles";
 import { useI18n } from "../i18n/I18nProvider";
+import BlockRemind from "./BlockRemind";
 import BlockTasks from "./BlockTasks";
 
 // the title takes the cursor only with a mouse: on touch that would open the keyboard at once (JP)
@@ -17,6 +18,8 @@ type Props = {
   onClose: () => void;
   onDelete: () => void; // touch only: there is no right-click
   onMoveToDay: (day: number) => void; // touch only: day chips
+  /** the app's sign-in page: the reminder row offers it when there is no account */
+  onSignIn: () => void;
   actions: Pick<CadenceActions, "updateBlock" | "addTag" | "removeTag" | "attachTask" | "detachTask">;
 };
 
@@ -29,6 +32,7 @@ export default function BlockEditor({
   onClose,
   onDelete,
   onMoveToDay,
+  onSignIn,
   actions,
 }: Props) {
   const { m } = useI18n();
@@ -107,7 +111,8 @@ export default function BlockEditor({
           );
         })}
       </div>
-      {/* the block's tasks, and the open tasks to add to it */}
+      {/* a reminder for this block, and the block's tasks with the open ones to add to it */}
+      <BlockRemind block={p} actions={actions} onSignIn={onSignIn} />
       <BlockTasks block={p} cats={cats} tasks={tasks} weeks={weeks} actions={actions} />
       <div style={S.editActions}>
         <button
