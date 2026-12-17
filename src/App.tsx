@@ -52,6 +52,7 @@ import { returnEnded } from "./lib/tasks";
 import { useCadence } from "./state/useCadence";
 import { useIsPhone } from "./state/useIsPhone";
 import { useNow } from "./state/useNow";
+import { useReminders } from "./sync/useReminders";
 import { useSync } from "./sync/useSync";
 import { playSound, unlockSoundOnFirstGesture } from "./state/sound";
 import { readDayHours, writeDayHours } from "./state/dayHoursPrefs";
@@ -347,6 +348,7 @@ export default function App() {
   // S1.5: as the clock passes the end of a block that wasn't ticked, its tasks go back to their
   // list. Automatic, so not an edit: a device opening with an old copy must not beat newer data.
   const now = useNow();
+  useReminders(store, now); // this device's reminders to the server: needs an account, not Pro
   useEffect(() => {
     store.adjust((d) => returnEnded(d, now));
   }, [store, now, data.tasks]);
