@@ -42,7 +42,7 @@ export const dueReminders = (data: CadenceData, now: Date, w: LibWords = LIB_EN)
     for (const b of data.weeks[week]) {
       if (b.done) continue;
       const at = remindAt(b, week, now);
-      if (at && at > now) out.push({ blockId: b.id, at, ...remindText(b, data.cats, w) });
+      if (at && at >= now) out.push({ blockId: b.id, at, ...remindText(b, data.cats, w) });
     }
   return out;
 };

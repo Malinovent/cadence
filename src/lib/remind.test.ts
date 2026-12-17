@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Block, CadenceData, Category } from "./model";
 import { defaultData } from "./model";
 import { dueReminders, remindAt, remindLabel, remindText } from "./remind";
@@ -6,8 +6,6 @@ import { LIB_EN } from "./words";
 import { LIB_FR } from "./words.fr";
 
 const NOW = new Date(2026, 11, 16, 12); // Wed 2026-12-16; its Monday is 2026-12-14
-beforeEach(() => vi.useFakeTimers({ now: NOW }));
-afterEach(() => vi.useRealTimers());
 
 const blk = (o: Partial<Block> = {}): Block => ({
   id: "b1",
@@ -16,9 +14,10 @@ const blk = (o: Partial<Block> = {}): Block => ({
   mins: 60,
   catIds: ["rest"],
   desc: "",
+  label: "",
   done: false,
   ...o,
-}) as Block;
+});
 const cats: Category[] = [
   { id: "rest", name: "Rest", color: "#000", targetMins: 0, blockMins: 60, limit: { kind: "floor", min: 0 } },
   { id: "ex", name: "Exercise", color: "#000", targetMins: 0, blockMins: 60, limit: { kind: "floor", min: 0 } },
@@ -53,6 +52,13 @@ describe("remindAt", () => {
     expect(before.getDate()).toBe(21);
   });
 
+  it("keeps the wall clock inside the day of the change itself", () => {
+    // Sun 2027-03-14 03:00 is after the 02:00 jump: epoch-from-midnight would give 04:00
+    const at = remindAt({ day: 6, start: 180, remind: 0 }, 0, new Date(2027, 2, 9, 12))!;
+    expect(at.getDate()).toBe(14);
+    expect(at.getHours()).toBe(3);
+  });
+
   it("crosses midnight backwards when the lead time is longer than the start", () => {
     expect(remindAt({ day: 1, start: 30, remind: 60 }, 0, NOW)).toEqual(new Date(2026, 11, 14, 23, 30));
   });
@@ -73,6 +79,11 @@ describe("dueReminders", () => {
   });
   it("leaves out a ticked block", () => {
     expect(dueReminders(withBlocks([blk({ remind: 0, done: true })]), NOW)).toEqual([]);
+  });
+  it("keeps a reminder due exactly now", () => {
+    const at = new Date(2026, 11, 18, 17, 35);
+    expect(dueReminders(withBlocks([blk({ day: 4, remind: 25 })]), at)).toHaveLength(1);
+    expect(dueReminders(withBlocks([blk({ day: 4, remind: 25 })]), new Date(at.getTime() + 1))).toEqual([]);
   });
   it("leaves out a moment that has already passed", () => {
     // Mon of this week, 09:00, is before Wed noon
