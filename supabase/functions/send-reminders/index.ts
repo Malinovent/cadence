@@ -89,7 +89,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .from("reminders")
         .update({ sent_at: new Date().toISOString() })
         .eq("endpoint", row.endpoint)
-        .eq("block_id", row.block_id);
+        .eq("block_id", row.block_id)
+        // Still the same armed reminder: a device that re-uploaded while this run was sending may
+        // have re-armed this row for a new moment (set_reminders clears sent_at when the moment
+        // moves), and stamping that one sent would silently swallow the next reminder.
+        .is("sent_at", null)
+        .eq("at", row.at);
       // Left armed when that fails, which can only cost one more attempt, never a lost row.
       if (markError) console.error("reminder not marked sent", hostOf(row.endpoint), markError.message);
     };
@@ -99,6 +104,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // Marked sent without being delivered: a reminder hours late is worse than none at all, and
       // leaving it armed would send it the moment the device came back.
       if (isTooLate(new Date(row.at), now)) {
+        // Logged like the other two endings: in the table a dropped row and a delivered one both
+        // read as sent, so the log is the only place the difference survives.
+        console.info("reminder dropped, more than ten minutes late", hostOf(row.endpoint), row.at);
         await markSent(row);
         dropped++;
         continue;

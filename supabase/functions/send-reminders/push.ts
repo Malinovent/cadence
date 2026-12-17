@@ -24,6 +24,12 @@ export type VapidKeys = { publicKey: string; signingKey: CryptoKey };
 export type Vapid = { keys: VapidKeys; subject: string };
 export type SendDeps = { fetch: typeof fetch; now: () => Date };
 
+/**
+ * The two values a push is otherwise free to choose at random. Only the known-answer test against
+ * RFC 8291 §5 passes them; sending never does, and a reused pair would leak the plaintext.
+ */
+export type EncryptSeed = { ephemeral: CryptoKeyPair; salt: Bytes };
+
 /** Its moment has passed by more than the late window: it is dropped instead of delivered. */
 export const isTooLate = (at: Date, now: Date): boolean =>
   at.getTime() <= now.getTime() - LATE_WINDOW_MINUTES * 60_000;
@@ -37,7 +43,7 @@ export const isGone = (status: number): boolean => status === 404 || status === 
 // ---- bytes ----
 
 /** Bytes over a buffer of their own, which is what Web Crypto takes. */
-type Bytes = Uint8Array<ArrayBuffer>;
+export type Bytes = Uint8Array<ArrayBuffer>;
 
 const utf8 = (s: string): Bytes => new TextEncoder().encode(s);
 
@@ -76,8 +82,13 @@ const hkdf = async (salt: Bytes, ikm: Bytes, info: Bytes, length: number): Promi
 /**
  * Wraps `plaintext` so that only the device holding this subscription's private key can read it:
  * a fresh key pair of ours, agreed with the device's public key and salted with its auth secret.
+ * `seed` is for the known-answer test alone (see EncryptSeed).
  */
-export const encryptPayload = async (sub: PushSubscriptionRow, plaintext: Bytes): Promise<Bytes> => {
+export const encryptPayload = async (
+  sub: PushSubscriptionRow,
+  plaintext: Bytes,
+  seed?: EncryptSeed,
+): Promise<Bytes> => {
   const devicePublicRaw = fromB64url(sub.p256dh);
   const authSecret = fromB64url(sub.auth);
   const devicePublic = await crypto.subtle.importKey(
@@ -87,9 +98,11 @@ export const encryptPayload = async (sub: PushSubscriptionRow, plaintext: Bytes)
     false,
     [],
   );
-  const ours = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
-    "deriveBits",
-  ])) as CryptoKeyPair;
+  const ours =
+    seed?.ephemeral ??
+    ((await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+      "deriveBits",
+    ])) as CryptoKeyPair);
   const ourPublicRaw = new Uint8Array(await crypto.subtle.exportKey("raw", ours.publicKey));
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: devicePublic }, ours.privateKey, 256),
@@ -99,7 +112,7 @@ export const encryptPayload = async (sub: PushSubscriptionRow, plaintext: Bytes)
   // then the salt makes the key and the nonce from it.
   const keyInfo = join(utf8("WebPush: info"), Uint8Array.of(0), devicePublicRaw, ourPublicRaw);
   const ikm = await hkdf(authSecret, shared, keyInfo, 32);
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const salt = seed?.salt ?? crypto.getRandomValues(new Uint8Array(16));
   const cek = await hkdf(salt, ikm, join(utf8("Content-Encoding: aes128gcm"), Uint8Array.of(0)), 16);
   const nonce = await hkdf(salt, ikm, join(utf8("Content-Encoding: nonce"), Uint8Array.of(0)), 12);
 
@@ -141,7 +154,10 @@ export const importVapidKeys = async (publicKey: string, privateKey: string): Pr
     false,
     ["sign"],
   );
-  return { publicKey, signingKey };
+  // The decoded point re-encoded, not the string as given: a key pasted with "=" padding or in
+  // standard base64 ("+/") passes the checks above and would then go out verbatim in `k=`, which
+  // every push service answers with 401.
+  return { publicKey: toB64url(pub), signingKey };
 };
 
 /**

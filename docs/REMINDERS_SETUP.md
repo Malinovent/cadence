@@ -80,8 +80,15 @@ Supabase changes its dashboard now and then. If a button has a slightly differen
     - `YOUR_PROJECT_REF` — the same code as in step 6.
     - `YOUR_SERVICE_ROLE_KEY` — **Project Settings → API Keys**, the **service_role** key: the long value beginning `eyJ`, on newer dashboards under **Legacy API keys**. It must be that one, not a `sb_secret_…` key: the function checks the caller against exactly the key Supabase hands it, which is the `service_role` one. This is the one powerful key in the project. It belongs here, inside your own database, and nowhere else — never in the repository, never in the browser, never in either repo's variables.
 11. **Run** it. You should see one row back with a job id.
-    - If it says `schema "cron" does not exist`, the two `create extension` lines at the top of the block didn't run. Run those two lines on their own first, then the schedule.
+    - If it says `schema "cron" does not exist`, the extensions aren't on. Turn them on in the dashboard instead: **Database → Extensions**, search for `pg_cron`, and enable it; then the same for `pg_net`. (The two `create extension` lines at the top of the block do the same thing when your role is allowed to.) Then run the schedule again.
     - To check it later: `select * from cron.job;` lists the schedule, and `select * from cron.job_run_details order by start_time desc limit 10;` shows the last runs.
+    - **A "succeeded" run only means the request was handed over.** `net.http_post` queues it and returns straight away, so the job succeeds even when the function then refuses the call. What the function actually answered is here:
+
+      ```sql
+      select id, status_code, content, created from net._http_response order by created desc limit 10;
+      ```
+
+      A healthy minute is `200` with a body like `{"sent":1,"dropped":0,"gone":0,"failed":0}` — that `content` is the only record of what each run did. A `403` there means the key in step 10 isn't the `service_role` one.
     - To change or remove it: `select cron.unschedule('send-reminders');` first, then run the block again.
 
 ## Part 6 — Give the public key to the app's build
@@ -119,7 +126,7 @@ Reminders only arrive on a phone or computer where Rebalance is **installed** (o
 
 ## Something's off?
 
-- **No notification, and `sent_at` never fills in.** The job isn't calling the function. Check `select * from cron.job_run_details order by start_time desc limit 10;` — a failure there is usually a mistyped project ref or service_role key in Part 5.
+- **No notification, and `sent_at` never fills in.** The job isn't reaching the function, or the function is refusing it. Check both, in this order: `select * from cron.job_run_details order by start_time desc limit 10;` shows whether the job ran at all, and `select id, status_code, content, created from net._http_response order by created desc limit 10;` shows what came back. A green run with a `403` beside it is a wrong `service_role` key in Part 5; a green run with nothing beside it at all is usually a mistyped project ref, so the request went nowhere.
 - **`sent_at` fills in but nothing arrives.** The function sent it and the push service took it. On iPhone, check Rebalance's notifications are allowed in **Settings → Notifications**, and that you opened it from the Home Screen icon, not Safari.
 - **The function's log says `forbidden`, or the job's response is a 401.** The key in Part 5 isn't the `service_role` one. If the dashboard shows no `service_role` key at all, turn **Legacy API keys** back on under **Project Settings → API Keys** — Rebalance's sender uses it, and only inside the database.
 - **The function's log says `VAPID_PUBLIC_KEY is not set`** (or one of the others). Part 2's secrets didn't save, or a name is misspelled. Names are case sensitive.

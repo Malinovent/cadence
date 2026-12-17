@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import index from "../../supabase/functions/send-reminders/index.ts?raw";
 import sql from "../../supabase/schema.sql?raw";
 import {
+  encryptPayload,
   importVapidKeys,
   isGone,
   isTooLate,
@@ -142,6 +143,69 @@ const readAsTheDeviceWould = async (
   return new TextDecoder().decode(plain.slice(0, -1));
 };
 
+// ---- the known answer: RFC 8291 §5 with its intermediate values from Appendix A ----
+//
+// Every input a sender chooses at random is given there, so the whole record is reproducible to the
+// byte. This is the one test that can tell a self-consistent implementation from a correct one, and
+// it is the only warning anyone will ever get about a wrong encryption: a wrong SIGNATURE comes back
+// 401 and lands in the function's log, while a wrong encryption comes back 201 and says nothing —
+// the push service is satisfied, the phone cannot read it, and nothing anywhere is written down.
+const RFC8291 = {
+  plaintext: "V2hlbiBJIGdyb3cgdXAsIEkgd2FudCB0byBiZSBhIHdhdGVybWVsb24",
+  uaPublic: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+  authSecret: "BTBZMqHH6r4Tts7J_aSIgg",
+  asPublic: "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8",
+  // published in the RFC itself, which is what makes the example reproducible; not a key of ours
+  asPrivate: "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw",
+  salt: "DGv6ra1nlYgDCS1FRnbzlw",
+  // the 86-octet header and the ciphertext, which §5 shows concatenated as the body
+  header:
+    "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8",
+  ciphertext: "8pfeW0KbunFT06SuDKoJH9Ql87S1QUrdirN6GcG7sFz1y1sqLgVi1VhjVkHsUoEsbI_0LpXMuGvnzQ",
+  record:
+    "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN",
+};
+
+/** The example's own sender key pair, in place of the fresh one a real send generates. */
+const rfcEphemeral = async (): Promise<CryptoKeyPair> => {
+  const point = toBytes(RFC8291.asPublic);
+  return {
+    privateKey: await crypto.subtle.importKey(
+      "jwk",
+      {
+        kty: "EC",
+        crv: "P-256",
+        x: toB64url(point.slice(1, 33)),
+        y: toB64url(point.slice(33)),
+        d: RFC8291.asPrivate,
+      },
+      { name: "ECDH", namedCurve: "P-256" },
+      false,
+      ["deriveBits"],
+    ),
+    publicKey: await crypto.subtle.importKey("raw", point, { name: "ECDH", namedCurve: "P-256" }, true, []),
+  };
+};
+
+describe("the example in RFC 8291", () => {
+  it("is reproduced byte for byte, given the example's own sender key and salt", async () => {
+    const body = await encryptPayload(
+      { endpoint: ENDPOINT, p256dh: RFC8291.uaPublic, auth: RFC8291.authSecret },
+      toBytes(RFC8291.plaintext),
+      { ephemeral: await rfcEphemeral(), salt: toBytes(RFC8291.salt) },
+    );
+
+    // the header on its own first, so a framing mistake reads differently from a crypto one
+    expect(toB64url(body.slice(0, 86))).toBe(RFC8291.header);
+    expect(toB64url(body.slice(86))).toBe(RFC8291.ciphertext);
+    expect(toB64url(body)).toBe(RFC8291.record);
+    // The example's own Content-Length of 145 is one more than the record it shows; the record is
+    // what the push service reads, so the bytes are counted here rather than taken from the header.
+    expect(body.length).toBe(toBytes(RFC8291.record).length);
+    expect(body.length).toBe(86 + toBytes(RFC8291.plaintext).length + 1 + 16);
+  });
+});
+
 describe("which reminders may still go out", () => {
   const now = new Date("2026-12-17T08:30:00-05:00");
 
@@ -272,6 +336,26 @@ describe("the VAPID signature a push service checks", () => {
     expect(body.exp).toBeLessThanOrEqual(now.getTime() / 1000 + 24 * 3600); // the cap every push service applies
   });
 
+  it("sends the key in `k=` as base64url, however it was pasted into the secret", async () => {
+    // A key copied as standard base64 — "+/" instead of "-_", and padded — decodes to the same
+    // 65 bytes, so every check here passes and it used to go out in `k=` exactly as typed. A push
+    // service reads `k=` as base64url and answers 401, with the function's log blaming the key.
+    const vapid = await fakeVapid();
+    const asPasted = vapid.publicKey.replace(/-/g, "+").replace(/_/g, "/") + "=";
+    expect(asPasted).not.toBe(vapid.publicKey); // the padding alone already makes it a different string
+    const keys = await importVapidKeys(asPasted, vapid.privateKey);
+    const net = capturingFetch();
+
+    await sendWebPush(
+      { endpoint: ENDPOINT, p256dh: RFC8291.uaPublic, auth: RFC8291.authSecret },
+      payload,
+      { keys, subject: "mailto:aide@rebalanceweek.com" },
+      { fetch: net.fetch, now: () => new Date() },
+    );
+
+    expect(/\bk=([\w-]+)/.exec(net.calls[0].headers.get("Authorization") ?? "")?.[1]).toBe(vapid.publicKey);
+  });
+
   it("refuses a key pair that is not a P-256 pair at all", async () => {
     // a mistyped or truncated secret must stop the run loudly, not send unsigned pushes
     await expect(importVapidKeys("bm90LWEta2V5", "bm90LWEta2V5")).rejects.toThrow(/public key/i);
@@ -303,6 +387,24 @@ describe("send-reminders/index.ts, read as text (there is no Deno here to run it
     expect(index).toMatch(/isGone\(/);
     expect(index).toMatch(/from\("push_subscriptions"\)\s*\.delete\(\)/);
     expect(index).toMatch(/from\("reminders"\)\s*\.update\(\{ sent_at/);
+  });
+
+  it("marks sent only the reminder it actually dealt with, at the moment it read", () => {
+    // Endpoint and block id alone name a row whose moment may have moved while this run was
+    // sending: set_reminders re-arms it, and stamping that one sent swallows the next reminder
+    // without a trace, which is the one failure this whole feature is built to avoid.
+    const mark = index.slice(index.indexOf("const markSent"), index.indexOf("for (const row of rows)"));
+    expect(mark).toMatch(/\.eq\("endpoint", row\.endpoint\)/);
+    expect(mark).toMatch(/\.eq\("block_id", row\.block_id\)/);
+    expect(mark).toMatch(/\.is\("sent_at", null\)/);
+    expect(mark).toMatch(/\.eq\("at", row\.at\)/);
+  });
+
+  it("says in the log when a reminder was dropped for being late", () => {
+    // in the table a dropped row and a delivered one are both just "sent"
+    const drop = index.slice(index.indexOf("if (isTooLate("), index.indexOf("const device ="));
+    expect(drop).toMatch(/console\.info\(/);
+    expect(drop).toMatch(/hostOf\(row\.endpoint\)/);
   });
 
   it("is scheduled by a cron line that carries no key of its own", () => {
